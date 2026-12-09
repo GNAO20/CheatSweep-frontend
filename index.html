@@ -1,5 +1,4 @@
-// Generar el index.html completo y corregido
-const html = `<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -31,10 +30,6 @@ const html = `<!DOCTYPE html>
         .btn:hover { background: #45a049; }
         .btn-danger { background: #f44336; }
         .btn-danger:hover { background: #da190b; }
-        .btn-secondary { background: #2196F3; }
-        .btn-secondary:hover { background: #1976D2; }
-        .btn-download { background: #9C27B0; }
-        .btn-download:hover { background: #7B1FA2; }
         .api-status { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #888; }
         .api-status.online { border-left-color: #4CAF50; }
         .api-status.offline { border-left-color: #f44336; }
@@ -57,7 +52,6 @@ const html = `<!DOCTYPE html>
         .sev-medium { color: #ff9800; font-weight: 600; }
         .sev-low { color: #eab308; font-weight: 600; }
         .sev-info { color: #94a3b8; font-weight: 600; }
-        .extra-buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 15px 0; }
     </style>
 </head>
 <body>
@@ -65,6 +59,7 @@ const html = `<!DOCTYPE html>
         <h1>🛡️ CheatSweep Dashboard</h1>
         <p>Panel de control de seguridad para juegos online</p>
     </div>
+
 
     <div class="api-status" id="api-status">
         <h3>🔗 Estado de la API</h3>
@@ -75,6 +70,7 @@ const html = `<!DOCTYPE html>
         </div>
         <p class="muted" id="key-msg" style="margin-top:8px;"></p>
     </div>
+
 
     <div class="dashboard">
         <div class="card">
@@ -99,6 +95,7 @@ const html = `<!DOCTYPE html>
         </div>
     </div>
 
+
     <div class="status-panel">
         <h2>📊 Resumen de Seguridad</h2>
         <div class="status-item"><span>Estado del sistema:</span><span id="system-status" style="color: #4CAF50;">Sin datos</span></div>
@@ -106,30 +103,32 @@ const html = `<!DOCTYPE html>
         <div class="status-item"><span>Última actualización:</span><span id="last-update">--</span></div>
     </div>
 
+
     <div style="text-align: center; margin: 30px 0;">
         <button class="btn" onclick="refreshData()">🔄 Actualizar Datos</button>
-        <button class="btn btn-download" onclick="downloadHistory()">💾 Descargar Historial</button>
+        <button class="btn btn-danger" onclick="clearResults()">🗑️ Limpiar Resultados</button>
     </div>
+
 
     <div class="status-panel">
         <h2>📋 Historial</h2>
         <div id="scan-log"><p class="muted" style="text-align:center;">Cargando historial...</p></div>
-        <div style="text-align: center; margin-top: 20px;">
-            <button class="btn btn-danger" onclick="clearResults()">🗑️ Limpiar Resultados</button>
-        </div>
     </div>
+
 
     <script>
         const API_URL = 'https://cheatsweep-api.onrender.com';
         const KEY_NAME = 'cheatsweep_api_key';
-        const FALLBACK_KEY = 'd4abe9298cd4441980d14d45be34ae11';
-        const LIVE_SECONDS = 120;
+        const FALLBACK_KEY = 'd4abe9298cd4441980d14d45be34ae11'; // Clave de respaldo automática
+        const LIVE_SECONDS = 120; // una vigilancia sin novedades por más de esto se marca como interrumpida
         let timer = null;
+
 
         function esc(v) {
             return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
+        // MODIFICADA: devuelve localStorage si existe, si no, usa la clave hardcodeada
         function getKey() {
             try {
                 const stored = localStorage.getItem(KEY_NAME);
@@ -149,7 +148,7 @@ const html = `<!DOCTYPE html>
 
         function fetchT(url, opts, ms) {
             const ctl = new AbortController();
-            const t = setTimeout(() => ctl.abort(), ms || 70000);
+            const t = setTimeout(() => ctl.abort(), ms || 70000); // Render gratis puede tardar ~1 min en despertar
             return fetch(url, Object.assign({ signal: ctl.signal }, opts || {})).finally(() => clearTimeout(t));
         }
 
@@ -160,135 +159,23 @@ const html = `<!DOCTYPE html>
             document.getElementById('api-text').innerHTML = html;
         }
 
-        // ===== SISTEMA DE HISTORIAL LOCAL (localStorage) =====
-        // Esto hace que los escaneos persistan aunque cierres el navegador
-
-        function cargarHistorial() {
-            try {
-                const historial = localStorage.getItem('cheatsweep_historial');
-                return historial ? JSON.parse(historial) : [];
-            } catch (e) {
-                console.error('Error cargando historial:', e);
-                return [];
-            }
-        }
-
-        function guardarEnHistorial(escaneo) {
-            const historial = cargarHistorial();
-            // Buscar si ya existe este escaneo (por fecha y pc)
-            const existe = historial.find(h => 
-                h.fecha === escaneo.fecha && h.pc === escaneo.pc
-            );
-            if (existe) {
-                // Actualizar el existente
-                Object.assign(existe, escaneo);
-            } else {
-                // Agregar nuevo al principio
-                escaneo.id = historial.length + 1;
-                historial.unshift(escaneo);
-            }
-            
-            // Limitar a 100 escaneos
-            if (historial.length > 100) {
-                historial.pop();
-            }
-            
-            localStorage.setItem('cheatsweep_historial', JSON.stringify(historial));
-        }
-
-        function sincronizarConBackend() {
-            // Cargar datos del backend y guardarlos en localStorage
-            if (!getKey()) return;
-            
-            fetchT(API_URL + '/api/results', { headers: authHeaders() })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.results && data.results.length > 0) {
-                        data.results.forEach(r => {
-                            guardarEnHistorial({
-                                fecha: r.actualizado || new Date().toISOString(),
-                                pc: r.pc || 'PC sin nombre',
-                                juego: r.juegos ? r.juegos.join(', ') : 'N/A',
-                                puntaje: r.puntaje || 0,
-                                estado: r.veredicto || 'desconocido',
-                                hallazgos: r.hallazgos ? r.hallazgos.length : 0,
-                                kind: r.kind || 'scan',
-                                resultados: r
-                            });
-                        });
-                    }
-                })
-                .catch(e => console.log('No se pudo sincronizar:', e));
-        }
-
-        function eliminarDelHistorial(index) {
-            const historial = cargarHistorial();
-            historial.splice(index, 1);
-            localStorage.setItem('cheatsweep_historial', JSON.stringify(historial));
-            location.reload();
-        }
-
-        function limpiarHistorialCompleto() {
-            if (confirm('¿Estás seguro de que quieres borrar TODO el historial?')) {
-                localStorage.removeItem('cheatsweep_historial');
-                location.reload();
-            }
-        }
-
-        function descargarHistorial() {
-            const historial = cargarHistorial();
-            if (historial.length === 0) {
-                alert('No hay historial para descargar.');
-                return;
-            }
-            const blob = new Blob([JSON.stringify(historial, null, 2)], {type: 'application/json'});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'CheatSweep_historial_' + new Date().toISOString().slice(0,10) + '.json';
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function actualizarEstadisticas() {
-            const historial = cargarHistorial();
-            document.getElementById('total-scans').textContent = historial.length;
-            
-            const hallazgosGraves = historial.filter(e => 
-                e.resultados && e.resultados.hallazgos && 
-                e.resultados.hallazgos.some(h => h.severity === 'high' || h.severity === 'critical')
-            ).length;
-            document.getElementById('threats').textContent = hallazgosGraves;
-            
-            if (historial.length > 0) {
-                const ultimaFecha = new Date(historial[0].fecha);
-                document.getElementById('last-scan').textContent = ultimaFecha.toLocaleString('es-ES');
-            }
-            
-            if (historial.length > 0) {
-                const puntajes = historial.map(e => e.resultados?.puntaje || e.puntaje || 0);
-                const maxPuntaje = Math.max(...puntajes);
-                document.getElementById('risk-level').textContent = maxPuntaje + '/100';
-            }
-        }
-
-        // ===== FUNCIONES ORIGINALES DEL BACKEND =====
 
         async function checkApiStatus() {
             try {
-                const r = await fetchT(API_URL + '/api/health');
+                const r = await fetchT(`${API_URL}/api/health`);
                 const data = await r.json();
                 if (!data.auth_configured) {
-                    setStatus('warn', '<strong style="color:#ff9800;">⚠️ API Online sin clave</strong> - falta CHEATSWEEP_API_KEY en Render.');
+                    setStatus('warn', `<strong style="color:#ff9800;">⚠️ API Online sin clave</strong> - falta CHEATSWEEP_API_KEY en Render (Environment). Hasta que la pongas, no se guardan ni se muestran datos.`);
                     return false;
                 }
-                setStatus('online', '<strong style="color:#4CAF50;">✅ API Online</strong> - ' + esc(data.service));
+                setStatus('online', `<strong style="color:#4CAF50;">✅ API Online</strong> - ${esc(data.service)}`);
                 return true;
             } catch (e) {
-                setStatus('offline', '<strong style="color:#f44336;">❌ API Offline</strong> - no se pudo conectar.');
+                setStatus('offline', `<strong style="color:#f44336;">❌ API Offline</strong> - no se pudo conectar (si recién se despertó, esperá un minuto y tocá Actualizar).`);
                 return false;
             }
         }
+
 
         async function loadResults() {
             const msg = document.getElementById('key-msg');
@@ -298,33 +185,17 @@ const html = `<!DOCTYPE html>
                 return;
             }
             try {
-                const r = await fetchT(API_URL + '/api/results', { headers: authHeaders() });
+                const r = await fetchT(`${API_URL}/api/results`, { headers: authHeaders() });
                 if (r.status === 401) { msg.textContent = '❌ Clave incorrecta.'; renderAll([]); return; }
                 if (r.status === 503) { msg.textContent = '⚠️ La API no tiene CHEATSWEEP_API_KEY configurada.'; renderAll([]); return; }
                 const data = await r.json();
                 msg.textContent = '🔓 Clave aceptada.';
-                
-                // Guardar cada resultado en historial local
-                if (data.results) {
-                    data.results.forEach(r => {
-                        guardarEnHistorial({
-                            fecha: r.actualizado || new Date().toISOString(),
-                            pc: r.pc || 'PC sin nombre',
-                            juego: r.juegos ? r.juegos.join(', ') : 'N/A',
-                            puntaje: r.puntaje || 0,
-                            estado: r.veredicto || 'desconocido',
-                            hallazgos: r.hallazgos ? r.hallazgos.length : 0,
-                            kind: r.kind || 'scan',
-                            resultados: r
-                        });
-                    });
-                }
-                
                 renderAll(data.results || [], data.server_time);
             } catch (e) {
                 msg.textContent = 'No pude leer los resultados: ' + e.message;
             }
         }
+
 
         function ageSeconds(r, serverTime) {
             const now = serverTime ? Date.parse(serverTime) : Date.now();
@@ -335,6 +206,7 @@ const html = `<!DOCTYPE html>
         function isLive(r, serverTime) { return r.kind === 'watch' && r.en_vivo && ageSeconds(r, serverTime) <= LIVE_SECONDS; }
         function serious(r) { return (r.hallazgos || []).filter(f => f.severity === 'high' || f.severity === 'critical').length; }
 
+
         function renderAll(results, serverTime) {
             const scans = results.filter(r => r.kind === 'scan');
             const watches = results.filter(r => r.kind === 'watch');
@@ -342,11 +214,13 @@ const html = `<!DOCTYPE html>
             const threats = results.reduce((n, r) => n + serious(r), 0);
             const maxScore = results.reduce((m, r) => Math.max(m, r.puntaje || 0), 0);
 
+
             document.getElementById('total-scans').textContent = scans.length;
             document.getElementById('total-watch').textContent = watches.length;
-            document.getElementById('watch-sub').textContent = liveCount ? liveCount + ' en vivo ahora' : 'Sesiones de modo vigilancia';
+            document.getElementById('watch-sub').textContent = liveCount ? `${liveCount} en vivo ahora` : 'Sesiones de modo vigilancia';
             document.getElementById('threats').textContent = threats;
             document.getElementById('risk-level').textContent = maxScore + '/100';
+
 
             const sorted = results.slice().sort((a, b) => (b.actualizado || '').localeCompare(a.actualizado || ''));
             if (sorted.length) {
@@ -358,40 +232,47 @@ const html = `<!DOCTYPE html>
                 document.getElementById('last-update').textContent = '--';
             }
 
+
             const st = document.getElementById('system-status');
             if (!results.length) { st.textContent = 'Sin datos'; st.style.color = '#888'; }
             else if (maxScore >= 60) { st.textContent = '⚠️ ALTO RIESGO'; st.style.color = '#f44336'; }
             else if (maxScore >= 30) { st.textContent = '⚡ RIESGO MEDIO'; st.style.color = '#ff9800'; }
             else { st.textContent = '✅ SISTEMA SEGURO'; st.style.color = '#4CAF50'; }
 
+
             renderLog(sorted, serverTime);
             schedule(liveCount > 0);
         }
 
+
         function renderLog(results, serverTime) {
             const el = document.getElementById('scan-log');
             if (!results.length) { el.innerHTML = '<p class="muted" style="text-align:center;">No hay escaneos registrados</p>'; return; }
-            
             el.innerHTML = results.map(r => {
                 const cls = r.puntaje >= 60 ? 'malicious' : (r.puntaje >= 30 ? 'medium' : 'safe');
                 const live = isLive(r, serverTime);
                 let tag = r.kind === 'watch' ? '<span class="tag">VIGILANCIA</span>' : '<span class="tag">ESCANEO</span>';
                 if (r.kind === 'watch') tag += live ? '<span class="tag live">EN VIVO</span>' : (r.en_vivo ? '<span class="tag stale">INTERRUMPIDA</span>' : '<span class="tag">FINALIZADA</span>');
                 const when = new Date(r.actualizado).toLocaleString();
-                const sess = (r.sesiones || []).map(s => 'Nick: <b>' + esc(s.nick || 'no encontrado') + '</b> - servidor: ' + esc(s.servidor || 'no confirmado')).join(' | ');
-                const finds = (r.hallazgos || []).map(f => '<div class="finding"><span class="sev-' + esc(f.severity) + '">[' + esc((f.severity || '').toUpperCase()) + ']</span> ' + esc(f.title) + '<div class="muted">' + esc(f.detail) + '</div><div class="path">' + esc(f.path) + '</div></div>').join('') || '<div class="finding muted">Sin hallazgos.</div>';
-                return '<details class="log-entry ' + cls + '">' +
-                    '<summary>' + tag + '<strong>' + esc(r.pc || 'PC sin nombre') + '</strong> | ' + esc(r.veredicto) + ' | ' + esc(when) + '</summary>' +
-                    '<div class="finding muted">' + esc(r.programa) + ' - ' + esc(r.sistema) + ' - inicio ' + esc(r.inicio) + (r.juegos && r.juegos.length ? ' - juegos: ' + esc(r.juegos.join(', ')) : '') + '</div>' +
-                    (sess ? '<div class="finding">' + sess + '</div>' : '') +
-                    finds + '</details>';
+                const sess = (r.sesiones || []).map(s => `Nick: <b>${esc(s.nick || 'no encontrado')}</b> - servidor: ${esc(s.servidor || 'no confirmado')}`).join(' | ');
+                const finds = (r.hallazgos || []).map(f => `
+                    <div class="finding"><span class="sev-${esc(f.severity)}">[${esc((f.severity || '').toUpperCase())}]</span>
+                    ${esc(f.title)}<div class="muted">${esc(f.detail)}</div><div class="path">${esc(f.path)}</div></div>`).join('')
+                    || '<div class="finding muted">Sin hallazgos.</div>';
+                return `<details class="log-entry ${cls}">
+                    <summary>${tag}<strong>${esc(r.pc || 'PC sin nombre')}</strong> | ${esc(r.veredicto)} | ${esc(when)}</summary>
+                    <div class="finding muted">${esc(r.programa)} - ${esc(r.sistema)} - inicio ${esc(r.inicio)}${r.juegos && r.juegos.length ? ' - juegos: ' + esc(r.juegos.join(', ')) : ''}</div>
+                    ${sess ? `<div class="finding">${sess}</div>` : ''}
+                    ${finds}</details>`;
             }).join('');
         }
+
 
         function schedule(fast) {
             clearTimeout(timer);
             timer = setTimeout(loadResults, fast ? 15000 : 60000);
         }
+
 
         async function saveKey() {
             const v = document.getElementById('key-input').value.trim();
@@ -401,64 +282,25 @@ const html = `<!DOCTYPE html>
             await loadResults();
         }
 
-        async function refreshData() { 
-            await checkApiStatus(); 
-            await loadResults(); 
-        }
+
+        async function refreshData() { await checkApiStatus(); await loadResults(); }
+
 
         async function clearResults() {
             if (!getKey()) { alert('Primero guardá la clave.'); return; }
             if (!confirm('¿Estás seguro de que querés limpiar todos los resultados?')) return;
             try {
-                const r = await fetchT(API_URL + '/api/results', { method: 'DELETE', headers: authHeaders() });
-                if (r.ok) { 
-                    localStorage.removeItem('cheatsweep_historial');
-                    alert('Resultados eliminados'); 
-                    loadResults(); 
-                }
+                const r = await fetchT(`${API_URL}/api/results`, { method: 'DELETE', headers: authHeaders() });
+                if (r.ok) { alert('Resultados eliminados'); loadResults(); }
                 else { alert('Error al eliminar resultados (' + r.status + ')'); }
             } catch (e) { alert('Error de conexión'); }
         }
 
+
         document.addEventListener('DOMContentLoaded', function () {
-            // Primero cargar historial local
-            actualizarEstadisticas();
-            const historial = cargarHistorial();
-            if (historial.length > 0) {
-                renderLocalHistory(historial);
-            } else {
-                document.getElementById('scan-log').innerHTML = '<p class="muted" style="text-align:center;">No hay escaneos registrados</p>';
-            }
-            
-            // Luego cargar datos del backend
             checkApiStatus().then(loadResults);
             setInterval(checkApiStatus, 120000);
         });
-
-        // Función para mostrar historial local en el scan-log
-        function renderLocalHistory(historial) {
-            const el = document.getElementById('scan-log');
-            if (!historial.length) { el.innerHTML = '<p class="muted" style="text-align:center;">No hay escaneos registrados</p>'; return; }
-            
-            el.innerHTML = historial.map((e, i) => {
-                const cls = e.puntaje >= 60 ? 'malicious' : (e.puntaje >= 30 ? 'medium' : 'safe');
-                const fecha = new Date(e.fecha).toLocaleString();
-                const estado = e.resultados ? e.resultados.veredicto : e.estado || 'N/A';
-                const hallazgos = e.resultados ? e.resultados.hallazgos.length : e.hallazgos || 0;
-                const puntaje = e.resultados ? e.resultados.puntaje : e.puntaje || 0;
-                const total = e.resultados ? e.resultados.total || 0 : 0;
-                return '<details class="log-entry ' + cls + '">' +
-                    '<summary><strong>' + esc(e.pc) + '</strong> | ' + esc(estado) + ' | ' + esc(fecha) + '</summary>' +
-                    '<div class="finding muted">Puntaje: ' + esc(puntaje) + '/' + esc(total || '?') + ' | Hallazgos: ' + esc(hallazgos) + '</div>' +
-                    '<div style="margin-top:8px;"><button class="btn btn-danger" style="padding:4px 12px;font-size:0.8em;" onclick="eliminarDelHistorial(' + i + ')">Eliminar</button></div>' +
-                    '</details>';
-            }).join('');
-        }
     </script>
 </body>
-</html>`;
-
-// Save to a variable we can reference
-window.completeHTML = html;
-console.log('HTML completo generado: ' + html.length + ' caracteres');
-console.log('Líneas: ' + html.split('\n').length);
+</html>
