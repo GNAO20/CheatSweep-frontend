@@ -60,6 +60,7 @@
         <p>Panel de control de seguridad para juegos online</p>
     </div>
 
+
     <div class="api-status" id="api-status">
         <h3>🔗 Estado de la API</h3>
         <p id="api-text">Verificando conexión...</p>
@@ -69,6 +70,7 @@
         </div>
         <p class="muted" id="key-msg" style="margin-top:8px;"></p>
     </div>
+
 
     <div class="dashboard">
         <div class="card">
@@ -93,6 +95,7 @@
         </div>
     </div>
 
+
     <div class="status-panel">
         <h2>📊 Resumen de Seguridad</h2>
         <div class="status-item"><span>Estado del sistema:</span><span id="system-status" style="color: #4CAF50;">Sin datos</span></div>
@@ -100,37 +103,62 @@
         <div class="status-item"><span>Última actualización:</span><span id="last-update">--</span></div>
     </div>
 
+
     <div style="text-align: center; margin: 30px 0;">
         <button class="btn" onclick="refreshData()">🔄 Actualizar Datos</button>
         <button class="btn btn-danger" onclick="clearResults()">🗑️ Limpiar Resultados</button>
     </div>
+
 
     <div class="status-panel">
         <h2>📋 Historial</h2>
         <div id="scan-log"><p class="muted" style="text-align:center;">Cargando historial...</p></div>
     </div>
 
+
     <script>
         const API_URL = 'https://cheatsweep-api.onrender.com';
         const KEY_NAME = 'cheatsweep_api_key';
+        const FALLBACK_KEY = 'd4abe9298cd4441980d14d45be34ae11'; // Clave de respaldo automática
         const LIVE_SECONDS = 120; // una vigilancia sin novedades por más de esto se marca como interrumpida
         let timer = null;
+
 
         function esc(v) {
             return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
-        function getKey() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
-        function setKey(k) { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } }
+
+        // MODIFICADA: devuelve localStorage si existe, si no, usa la clave hardcodeada
+        function getKey() {
+            try {
+                const stored = localStorage.getItem(KEY_NAME);
+                if (stored) return stored;
+            } catch (e) {}
+            return FALLBACK_KEY;
+        }
+
+        function setKey(k) {
+            try {
+                localStorage.setItem(KEY_NAME, k);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         function fetchT(url, opts, ms) {
             const ctl = new AbortController();
             const t = setTimeout(() => ctl.abort(), ms || 70000); // Render gratis puede tardar ~1 min en despertar
             return fetch(url, Object.assign({ signal: ctl.signal }, opts || {})).finally(() => clearTimeout(t));
         }
+
         function authHeaders() { return { 'X-API-Key': getKey() }; }
+
         function setStatus(cls, html) {
             document.getElementById('api-status').className = 'api-status ' + cls;
             document.getElementById('api-text').innerHTML = html;
         }
+
 
         async function checkApiStatus() {
             try {
@@ -147,6 +175,7 @@
                 return false;
             }
         }
+
 
         async function loadResults() {
             const msg = document.getElementById('key-msg');
@@ -167,13 +196,16 @@
             }
         }
 
+
         function ageSeconds(r, serverTime) {
             const now = serverTime ? Date.parse(serverTime) : Date.now();
             const t = Date.parse(r.actualizado || '');
             return isNaN(t) ? 1e9 : (now - t) / 1000;
         }
+
         function isLive(r, serverTime) { return r.kind === 'watch' && r.en_vivo && ageSeconds(r, serverTime) <= LIVE_SECONDS; }
         function serious(r) { return (r.hallazgos || []).filter(f => f.severity === 'high' || f.severity === 'critical').length; }
+
 
         function renderAll(results, serverTime) {
             const scans = results.filter(r => r.kind === 'scan');
@@ -182,11 +214,13 @@
             const threats = results.reduce((n, r) => n + serious(r), 0);
             const maxScore = results.reduce((m, r) => Math.max(m, r.puntaje || 0), 0);
 
+
             document.getElementById('total-scans').textContent = scans.length;
             document.getElementById('total-watch').textContent = watches.length;
             document.getElementById('watch-sub').textContent = liveCount ? `${liveCount} en vivo ahora` : 'Sesiones de modo vigilancia';
             document.getElementById('threats').textContent = threats;
             document.getElementById('risk-level').textContent = maxScore + '/100';
+
 
             const sorted = results.slice().sort((a, b) => (b.actualizado || '').localeCompare(a.actualizado || ''));
             if (sorted.length) {
@@ -198,15 +232,18 @@
                 document.getElementById('last-update').textContent = '--';
             }
 
+
             const st = document.getElementById('system-status');
             if (!results.length) { st.textContent = 'Sin datos'; st.style.color = '#888'; }
             else if (maxScore >= 60) { st.textContent = '⚠️ ALTO RIESGO'; st.style.color = '#f44336'; }
             else if (maxScore >= 30) { st.textContent = '⚡ RIESGO MEDIO'; st.style.color = '#ff9800'; }
             else { st.textContent = '✅ SISTEMA SEGURO'; st.style.color = '#4CAF50'; }
 
+
             renderLog(sorted, serverTime);
             schedule(liveCount > 0);
         }
+
 
         function renderLog(results, serverTime) {
             const el = document.getElementById('scan-log');
@@ -230,10 +267,12 @@
             }).join('');
         }
 
+
         function schedule(fast) {
             clearTimeout(timer);
             timer = setTimeout(loadResults, fast ? 15000 : 60000);
         }
+
 
         async function saveKey() {
             const v = document.getElementById('key-input').value.trim();
@@ -243,7 +282,9 @@
             await loadResults();
         }
 
+
         async function refreshData() { await checkApiStatus(); await loadResults(); }
+
 
         async function clearResults() {
             if (!getKey()) { alert('Primero guardá la clave.'); return; }
@@ -254,6 +295,7 @@
                 else { alert('Error al eliminar resultados (' + r.status + ')'); }
             } catch (e) { alert('Error de conexión'); }
         }
+
 
         document.addEventListener('DOMContentLoaded', function () {
             checkApiStatus().then(loadResults);
