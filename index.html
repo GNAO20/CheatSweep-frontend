@@ -1,306 +1,270 @@
 <!DOCTYPE html>
+
+
 <html lang="es">
+
+
 <head>
+
+
     <meta charset="UTF-8">
+
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
     <title>CheatSweep - Panel de Control</title>
+
+
     <style>
+
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
+
         body {
+
+
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+
             background: linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 100%);
+
+
             color: #fff;
+
+
             min-height: 100vh;
+
+
             padding: 20px;
+
+
         }
+
+
         .header { text-align: center; padding: 20px; border-bottom: 2px solid #4CAF50; margin-bottom: 30px; }
+
+
         .header h1 { font-size: 2.5em; color: #4CAF50; margin-bottom: 10px; }
+
+
         .header p { color: #aaa; font-size: 1.1em; }
+
+
         .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+
+
         .card { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); transition: transform 0.3s; }
+
+
         .card:hover { transform: translateY(-5px); border-color: #4CAF50; }
+
+
         .card h3 { color: #4CAF50; margin-bottom: 10px; font-size: 1em; text-transform: uppercase; }
+
+
         .card .value { font-size: 2.5em; font-weight: bold; color: #fff; }
+
+
         .card .subtitle { color: #888; font-size: 0.9em; margin-top: 5px; }
+
+
         .status-panel { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; margin-bottom: 30px; }
+
+
         .status-panel h2 { color: #4CAF50; margin-bottom: 15px; }
+
+
         .status-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+
         .status-item:last-child { border-bottom: none; }
+
+
         .btn { background: #4CAF50; color: white; border: none; padding: 12px 30px; border-radius: 5px; font-size: 1em; cursor: pointer; transition: background 0.3s; margin: 5px; }
+
+
         .btn:hover { background: #45a049; }
+
+
         .btn-danger { background: #f44336; }
+
+
         .btn-danger:hover { background: #da190b; }
+
+
         .api-status { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #888; }
+
+
         .api-status.online { border-left-color: #4CAF50; }
+
+
         .api-status.offline { border-left-color: #f44336; }
+
+
         .api-status.warn { border-left-color: #ff9800; }
+
+
         .keybar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+
+
         .keybar input { flex: 1 1 260px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px; border-radius: 5px; font-size: 1em; }
+
+
         .muted { color: #888; font-size: 0.9em; }
+
+
         #scan-log { background: rgba(0,0,0,0.3); border-radius: 5px; padding: 15px; margin-top: 20px; max-height: 600px; overflow-y: auto; }
+
+
         details.log-entry { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+
         details.log-entry summary { cursor: pointer; }
+
+
         details.log-entry.malicious summary { color: #f44336; }
+
+
         details.log-entry.medium summary { color: #ff9800; }
+
+
         details.log-entry.safe summary { color: #4CAF50; }
+
+
         .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75em; font-weight: 600; margin-right: 6px; background: #334155; color: #e2e8f0; }
+
+
         .tag.live { background: #14532d; color: #bbf7d0; }
+
+
         .tag.stale { background: #7c2d12; color: #fed7aa; }
+
+
         .finding { margin: 8px 0 8px 18px; font-size: 0.92em; color: #ddd; word-break: break-word; }
+
+
         .finding .path { color: #888; font-family: Consolas, monospace; font-size: 0.85em; }
+
+
         .sev-critical, .sev-high { color: #f44336; font-weight: 600; }
+
+
         .sev-medium { color: #ff9800; font-weight: 600; }
+
+
         .sev-low { color: #eab308; font-weight: 600; }
+
+
         .sev-info { color: #94a3b8; font-weight: 600; }
+
+
+        /* NUEVO: Botón descargar historial */
+
+
+        .btn-secondary { background: #2196F3; }
+
+
+        .btn-secondary:hover { background: #1976D2; }
+
+
+        .btn-download { background: #9C27B0; }
+
+
+        .btn-download:hover { background: #7B1FA2; }
+
+
     </style>
+
+
 </head>
+
+
 <body>
+
+
     <div class="header">
+
+
         <h1>🛡️ CheatSweep Dashboard</h1>
+
+
         <p>Panel de control de seguridad para juegos online</p>
+
+
     </div>
+
+
+
+
 
 
     <div class="api-status" id="api-status">
+
+
         <h3>🔗 Estado de la API</h3>
+
+
         <p id="api-text">Verificando conexión...</p>
+
+
         <div class="keybar">
+
+
             <input type="password" id="key-input" placeholder="Clave de la API (la misma CHEATSWEEP_API_KEY de Render)" autocomplete="off">
+
+
             <button class="btn" onclick="saveKey()">Guardar clave</button>
+
+
         </div>
+
+
         <p class="muted" id="key-msg" style="margin-top:8px;"></p>
+
+
     </div>
+
+
+
+
 
 
     <div class="dashboard">
+
+
         <div class="card">
+
+
             <h3>Escaneos</h3>
+
+
             <div class="value" id="total-scans">0</div>
+
+
             <div class="subtitle">Escaneos completos recibidos</div>
+
+
         </div>
+
+
         <div class="card">
+
+
             <h3>Vigilancias</h3>
+
+
             <div class="value" id="total-watch">0</div>
+
+
             <div class="subtitle" id="watch-sub">Sesiones de modo vigilancia</div>
+
+
         </div>
+
+
         <div class="card">
-            <h3>Hallazgos graves</h3>
-            <div class="value" id="threats" style="color: #f44336;">0</div>
-            <div class="subtitle">Nivel ALTO o CRÍTICO en total</div>
-        </div>
-        <div class="card">
-            <h3>Último reporte</h3>
-            <div class="value" id="last-scan" style="font-size: 1.2em;">Nunca</div>
-            <div class="subtitle">Hora de la última actualización</div>
-        </div>
-    </div>
 
 
-    <div class="status-panel">
-        <h2>📊 Resumen de Seguridad</h2>
-        <div class="status-item"><span>Estado del sistema:</span><span id="system-status" style="color: #4CAF50;">Sin datos</span></div>
-        <div class="status-item"><span>Puntaje más alto:</span><span id="risk-level">0/100</span></div>
-        <div class="status-item"><span>Última actualización:</span><span id="last-update">--</span></div>
-    </div>
-
-
-    <div style="text-align: center; margin: 30px 0;">
-        <button class="btn" onclick="refreshData()">🔄 Actualizar Datos</button>
-        <button class="btn btn-danger" onclick="clearResults()">🗑️ Limpiar Resultados</button>
-    </div>
-
-
-    <div class="status-panel">
-        <h2>📋 Historial</h2>
-        <div id="scan-log"><p class="muted" style="text-align:center;">Cargando historial...</p></div>
-    </div>
-
-
-    <script>
-        const API_URL = 'https://cheatsweep-api.onrender.com';
-        const KEY_NAME = 'cheatsweep_api_key';
-        const FALLBACK_KEY = 'd4abe9298cd4441980d14d45be34ae11'; // Clave de respaldo automática
-        const LIVE_SECONDS = 120; // una vigilancia sin novedades por más de esto se marca como interrumpida
-        let timer = null;
-
-
-        function esc(v) {
-            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        }
-
-        // MODIFICADA: devuelve localStorage si existe, si no, usa la clave hardcodeada
-        function getKey() {
-            try {
-                const stored = localStorage.getItem(KEY_NAME);
-                if (stored) return stored;
-            } catch (e) {}
-            return FALLBACK_KEY;
-        }
-
-        function setKey(k) {
-            try {
-                localStorage.setItem(KEY_NAME, k);
-                return true;
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function fetchT(url, opts, ms) {
-            const ctl = new AbortController();
-            const t = setTimeout(() => ctl.abort(), ms || 70000); // Render gratis puede tardar ~1 min en despertar
-            return fetch(url, Object.assign({ signal: ctl.signal }, opts || {})).finally(() => clearTimeout(t));
-        }
-
-        function authHeaders() { return { 'X-API-Key': getKey() }; }
-
-        function setStatus(cls, html) {
-            document.getElementById('api-status').className = 'api-status ' + cls;
-            document.getElementById('api-text').innerHTML = html;
-        }
-
-
-        async function checkApiStatus() {
-            try {
-                const r = await fetchT(`${API_URL}/api/health`);
-                const data = await r.json();
-                if (!data.auth_configured) {
-                    setStatus('warn', `<strong style="color:#ff9800;">⚠️ API Online sin clave</strong> - falta CHEATSWEEP_API_KEY en Render (Environment). Hasta que la pongas, no se guardan ni se muestran datos.`);
-                    return false;
-                }
-                setStatus('online', `<strong style="color:#4CAF50;">✅ API Online</strong> - ${esc(data.service)}`);
-                return true;
-            } catch (e) {
-                setStatus('offline', `<strong style="color:#f44336;">❌ API Offline</strong> - no se pudo conectar (si recién se despertó, esperá un minuto y tocá Actualizar).`);
-                return false;
-            }
-        }
-
-
-        async function loadResults() {
-            const msg = document.getElementById('key-msg');
-            if (!getKey()) {
-                msg.textContent = 'Pegá la clave y tocá "Guardar clave" para ver los datos.';
-                renderAll([]);
-                return;
-            }
-            try {
-                const r = await fetchT(`${API_URL}/api/results`, { headers: authHeaders() });
-                if (r.status === 401) { msg.textContent = '❌ Clave incorrecta.'; renderAll([]); return; }
-                if (r.status === 503) { msg.textContent = '⚠️ La API no tiene CHEATSWEEP_API_KEY configurada.'; renderAll([]); return; }
-                const data = await r.json();
-                msg.textContent = '🔓 Clave aceptada.';
-                renderAll(data.results || [], data.server_time);
-            } catch (e) {
-                msg.textContent = 'No pude leer los resultados: ' + e.message;
-            }
-        }
-
-
-        function ageSeconds(r, serverTime) {
-            const now = serverTime ? Date.parse(serverTime) : Date.now();
-            const t = Date.parse(r.actualizado || '');
-            return isNaN(t) ? 1e9 : (now - t) / 1000;
-        }
-
-        function isLive(r, serverTime) { return r.kind === 'watch' && r.en_vivo && ageSeconds(r, serverTime) <= LIVE_SECONDS; }
-        function serious(r) { return (r.hallazgos || []).filter(f => f.severity === 'high' || f.severity === 'critical').length; }
-
-
-        function renderAll(results, serverTime) {
-            const scans = results.filter(r => r.kind === 'scan');
-            const watches = results.filter(r => r.kind === 'watch');
-            const liveCount = watches.filter(r => isLive(r, serverTime)).length;
-            const threats = results.reduce((n, r) => n + serious(r), 0);
-            const maxScore = results.reduce((m, r) => Math.max(m, r.puntaje || 0), 0);
-
-
-            document.getElementById('total-scans').textContent = scans.length;
-            document.getElementById('total-watch').textContent = watches.length;
-            document.getElementById('watch-sub').textContent = liveCount ? `${liveCount} en vivo ahora` : 'Sesiones de modo vigilancia';
-            document.getElementById('threats').textContent = threats;
-            document.getElementById('risk-level').textContent = maxScore + '/100';
-
-
-            const sorted = results.slice().sort((a, b) => (b.actualizado || '').localeCompare(a.actualizado || ''));
-            if (sorted.length) {
-                const t = new Date(sorted[0].actualizado);
-                document.getElementById('last-scan').textContent = (sorted[0].pc ? sorted[0].pc + ' - ' : '') + (sorted[0].kind === 'watch' ? 'vigilancia' : 'escaneo');
-                document.getElementById('last-update').textContent = isNaN(t) ? '--' : t.toLocaleString();
-            } else {
-                document.getElementById('last-scan').textContent = 'Nunca';
-                document.getElementById('last-update').textContent = '--';
-            }
-
-
-            const st = document.getElementById('system-status');
-            if (!results.length) { st.textContent = 'Sin datos'; st.style.color = '#888'; }
-            else if (maxScore >= 60) { st.textContent = '⚠️ ALTO RIESGO'; st.style.color = '#f44336'; }
-            else if (maxScore >= 30) { st.textContent = '⚡ RIESGO MEDIO'; st.style.color = '#ff9800'; }
-            else { st.textContent = '✅ SISTEMA SEGURO'; st.style.color = '#4CAF50'; }
-
-
-            renderLog(sorted, serverTime);
-            schedule(liveCount > 0);
-        }
-
-
-        function renderLog(results, serverTime) {
-            const el = document.getElementById('scan-log');
-            if (!results.length) { el.innerHTML = '<p class="muted" style="text-align:center;">No hay escaneos registrados</p>'; return; }
-            el.innerHTML = results.map(r => {
-                const cls = r.puntaje >= 60 ? 'malicious' : (r.puntaje >= 30 ? 'medium' : 'safe');
-                const live = isLive(r, serverTime);
-                let tag = r.kind === 'watch' ? '<span class="tag">VIGILANCIA</span>' : '<span class="tag">ESCANEO</span>';
-                if (r.kind === 'watch') tag += live ? '<span class="tag live">EN VIVO</span>' : (r.en_vivo ? '<span class="tag stale">INTERRUMPIDA</span>' : '<span class="tag">FINALIZADA</span>');
-                const when = new Date(r.actualizado).toLocaleString();
-                const sess = (r.sesiones || []).map(s => `Nick: <b>${esc(s.nick || 'no encontrado')}</b> - servidor: ${esc(s.servidor || 'no confirmado')}`).join(' | ');
-                const finds = (r.hallazgos || []).map(f => `
-                    <div class="finding"><span class="sev-${esc(f.severity)}">[${esc((f.severity || '').toUpperCase())}]</span>
-                    ${esc(f.title)}<div class="muted">${esc(f.detail)}</div><div class="path">${esc(f.path)}</div></div>`).join('')
-                    || '<div class="finding muted">Sin hallazgos.</div>';
-                return `<details class="log-entry ${cls}">
-                    <summary>${tag}<strong>${esc(r.pc || 'PC sin nombre')}</strong> | ${esc(r.veredicto)} | ${esc(when)}</summary>
-                    <div class="finding muted">${esc(r.programa)} - ${esc(r.sistema)} - inicio ${esc(r.inicio)}${r.juegos && r.juegos.length ? ' - juegos: ' + esc(r.juegos.join(', ')) : ''}</div>
-                    ${sess ? `<div class="finding">${sess}</div>` : ''}
-                    ${finds}</details>`;
-            }).join('');
-        }
-
-
-        function schedule(fast) {
-            clearTimeout(timer);
-            timer = setTimeout(loadResults, fast ? 15000 : 60000);
-        }
-
-
-        async function saveKey() {
-            const v = document.getElementById('key-input').value.trim();
-            if (!v) { document.getElementById('key-msg').textContent = 'Pegá la clave primero.'; return; }
-            if (!setKey(v)) { document.getElementById('key-msg').textContent = 'Tu navegador no deja guardar la clave (modo privado?).'; }
-            document.getElementById('key-input').value = '';
-            await loadResults();
-        }
-
-
-        async function refreshData() { await checkApiStatus(); await loadResults(); }
-
-
-        async function clearResults() {
-            if (!getKey()) { alert('Primero guardá la clave.'); return; }
-            if (!confirm('¿Estás seguro de que querés limpiar todos los resultados?')) return;
-            try {
-                const r = await fetchT(`${API_URL}/api/results`, { method: 'DELETE', headers: authHeaders() });
-                if (r.ok) { alert('Resultados eliminados'); loadResults(); }
-                else { alert('Error al eliminar resultados (' + r.status + ')'); }
-            } catch (e) { alert('Error de conexión'); }
-        }
-
-
-        document.addEventListener('DOMContentLoaded', function () {
-            checkApiStatus().then(loadResults);
-            setInterval(checkApiStatus, 120000);
-        });
-    </script>
-</body>
-</html>
+            <h3>H
