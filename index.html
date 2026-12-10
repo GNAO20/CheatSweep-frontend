@@ -44,6 +44,33 @@ table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid 
 .sev-critical, .sev-high { color: #f44336; font-weight: 600; } .sev-medium { color: #ff9800; font-weight: 600; } .sev-low { color: #eab308; font-weight: 600; } .sev-info { color: #94a3b8; font-weight: 600; }
 .path { color: #8b96a8; font-family: Consolas, monospace; font-size: .82em; word-break: break-all; }
 .delbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .delbox input { flex: 1 1 240px; }
+
+/* === NUEVO: Mejoras visuales === */
+.chart-container { margin: 16px 0; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 150px; padding: 10px 0; border-bottom: 1px solid #232b38; }
+.bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.bar { width: 100%; border-radius: 3px 3px 0 0; transition: height 0.3s; min-height: 2px; }
+.bar.critical { background: #f44336; } .bar.high { background: #ff6d00; } .bar.medium { background: #ff9800; } .bar.low { background: #eab308; } .bar.info { background: #94a3b8; }
+.bar-label { font-size: 0.75em; color: #8b96a8; margin-top: 6px; text-align: center; }
+.bar-count { font-size: 0.85em; color: #fff; margin-bottom: 4px; font-weight: 600; }
+.player-status { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.status-dot { width: 12px; height: 12px; border-radius: 50%; }
+.status-dot.clean { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+.status-dot.suspect { background: #ff9800; box-shadow: 0 0 8px #ff9800; }
+.status-dot.cheats { background: #f44336; box-shadow: 0 0 8px #f44336; }
+.share-btn { background: #232b38; color: #fff; border: 1px solid #2c3646; padding: 6px 12px; border-radius: 3px; cursor: pointer; font-size: 0.85em; }
+.share-btn:hover { background: #2c3646; }
+.findings-group { margin: 8px 0; }
+.findings-group-title { color: #fff; font-size: 0.95em; margin: 12px 0 6px; padding: 6px 10px; background: #151c27; border-radius: 3px; }
+.finding-item { padding: 10px; border-left: 3px solid transparent; margin: 4px 0; background: #151c27; border-radius: 3px; }
+.finding-item.sev-critical, .finding-item.sev-high { border-left-color: #f44336; }
+.finding-item.sev-medium { border-left-color: #ff9800; }
+.finding-item.sev-low { border-left-color: #eab308; }
+.finding-item.sev-info { border-left-color: #94a3b8; }
+.finding-title { color: #fff; font-weight: 600; }
+.finding-detail { color: #8b96a8; font-size: 0.85em; margin-top: 4px; }
+.finding-path { color: #5aa9e6; font-size: 0.8em; font-family: Consolas, monospace; margin-top: 4px; word-break: break-all; }
+.player-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 </style>
 </head>
 <body>
@@ -55,7 +82,7 @@ table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid 
 
 <script>
 const API_URL = 'https://cheatsweep-api.onrender.com';
-const KEY_NAME = 'cheatsweep_api_key';          // solo la clave de ADMIN, y solo en tu navegador
+const KEY_NAME = 'cheatsweep_api_key';
 const LIVE_SECONDS = 120;
 const PAGE = 30;
 const STATUS = { clean: ['✅ Limpio', 'ok'], suspect: ['⚠️ Sospechoso', 'warn'], cheats: ['❌ Cheats encontrados', 'bad'] };
@@ -71,11 +98,11 @@ const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } ca
 
 async function api(path, opts) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 70000);   // Render gratis tarda ~1 min en despertar
+  const t = setTimeout(() => ctl.abort(), 70000);
   try {
     const r = await fetch(API_URL + path, Object.assign({ signal: ctl.signal }, opts || {}));
     let body = {};
-    try { body = await r.json(); } catch (e) { /* sin cuerpo */ }
+    try { body = await r.json(); } catch (e) { }
     if (!r.ok) { const err = new Error(body.error || ('Error ' + r.status)); err.status = r.status; throw err; }
     return body;
   } catch (e) {
@@ -91,7 +118,7 @@ const badge = s => { const [txt, cls] = STATUS[s] || ['-', '']; return `<span cl
 function route() {
   clearTimeout(timer); routeId++;
   let h = '/';
-  try { h = decodeURIComponent((location.hash || '#/').slice(1)); } catch (e) { /* hash roto: vuelve al inicio */ }
+  try { h = decodeURIComponent((location.hash || '#/').slice(1)); } catch (e) { }
   $('nav-home').className = $('nav-admin').className = '';
   let m;
   if ((m = h.match(/^\/report\/(\d+)$/))) { viewReport(+m[1]); }
@@ -117,7 +144,7 @@ function viewHome() {
     e.preventDefault();
     search.kind = $('kind').value; search.status = $('status').value; search.offset = 0;
     const q = $('q').value.trim(), target = q ? '#/buscar/' + encodeURIComponent(q) : '#/';
-    if (location.hash === target || (!q && !location.hash)) { search.q = q; loadList(); }   // misma ruta: no dispara hashchange
+    if (location.hash === target || (!q && !location.hash)) { search.q = q; loadList(); }
     else { location.hash = target; }
   };
   loadStatus(); loadList();
@@ -164,7 +191,7 @@ async function loadList() {
   } catch (e) { if (id === routeId) $('list').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; }
 }
 
-// ------------------------------------------------------------------ un reporte (como ECD: /report/NUMERO)
+// ------------------------------------------------------------------ un reporte (mejorado)
 async function viewReport(num) {
   const id = routeId;
   $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar ~1 min)...</p>';
@@ -174,13 +201,69 @@ async function viewReport(num) {
     const r = d.report, live = isLive(r, d.server_time);
     const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
     const noGame = r.kind === 'scan' && !(r.sesiones || []).length;
-    const finds = (r.hallazgos || []).map(f => `<tr><td><span class="sev-${esc(f.severity)}">${esc(SEV[f.severity] || f.severity)}</span></td><td>${esc(f.category)}</td>
-      <td>${esc(f.title)}<div class="muted">${esc(f.detail)}</div><div class="path">${esc(f.path)}</div></td></tr>`).join('');
+    const finds = r.hallazgos || [];
+
+    // Agrupar hallazgos por severidad
+    const groups = { critical: [], high: [], medium: [], low: [], info: [] };
+    finds.forEach(f => {
+      const key = f.severity === 'high' ? 'high' : (f.severity || 'info');
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(f);
+    });
+
+    // Construir gráfico de barras
+    const chartHtml = finds.length ? `
+      <div class="chart-container">
+        <h3 style="color:#fff;font-size:1em;margin-bottom:10px">Distribución por severidad</h3>
+        <div class="bar-chart">
+          ${['critical','high','medium','low','info'].map(sev => {
+            const count = (groups[sev] || []).length;
+            const max = Math.max(...Object.values(groups).map(g => g.length), 1);
+            const height = count > 0 ? Math.max((count / max) * 120, 10) : 2;
+            return `<div class="bar-item">
+              <div class="bar-count">${count}</div>
+              <div class="bar ${sev}" style="height:${height}px"></div>
+              <div class="bar-label">${SEV[sev] || sev}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    // Construir hallazgos agrupados
+    const findingsHtml = finds.length ? Object.entries(groups)
+      .filter(([_, items]) => items.length)
+      .map(([sev, items]) => `
+        <div class="finding-item sev-${esc(sev)}">
+          <div class="finding-title"><span class="sev-${esc(sev)}">${SEV[sev] || sev}</span> — ${esc(items[0].category)}</div>
+          <div class="finding-title" style="margin-top:4px">${esc(items[0].title)}</div>
+          <div class="finding-detail">${esc(items[0].detail)}</div>
+          ${items[0].path ? `<div class="finding-path">📁 ${esc(items[0].path)}</div>` : ''}
+        </div>
+      `).join('') : '<p class="muted">No se encontró nada sospechoso.</p>';
+
     const kv = rows => '<table class="kv">' + rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('') + '</table>';
     const ses = (r.sesiones || [])[0] || {};
+
+    // Botón de compartir
+    const shareUrl = window.location.origin + window.location.pathname + '#/report/' + num;
+
     $('view').innerHTML = `
-      <p><a class="back" href="#/">←</a><b style="font-size:1.25em">${esc(r.nick || 'Sin nick')}</b> <span class="muted">(reporte número #${r.num})</span>
-        ${r.kind === 'watch' ? '<span class="tag' + (live ? ' live">EN VIVO' : '">VIGILANCIA ' + (r.en_vivo ? 'INTERRUMPIDA' : 'FINALIZADA')) + '</span>' : ''}</p>
+      <div class="player-summary">
+        <div>
+          <p><a class="back" href="#/">←</a><b style="font-size:1.25em">${esc(r.nick || 'Sin nick')}</b> <span class="muted">(reporte número #${r.num})</span>
+            ${r.kind === 'watch' ? '<span class="tag' + (live ? ' live">EN VIVO' : '">VIGILANCIA ' + (r.en_vivo ? 'INTERRUMPIDA' : 'FINALIZADA')) + '</span>' : ''}</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="share-btn" onclick="navigator.clipboard.writeText('${esc(shareUrl)}').then(() => alert('Link copiado al portapapeles'))">📋 Copiar link</button>
+          ${r.kind === 'watch' ? '<button class="share-btn" onclick="location.hash=\'#/report/' + num + '\'; viewReport(' + num + ');">🔄 Actualizar</button>' : ''}
+        </div>
+      </div>
+      <div class="player-status">
+        <span class="status-dot ${stCls}"></span>
+        <span style="font-weight:600;color:#fff">${stTxt}</span>
+        <span class="muted">Puntaje: ${r.puntaje}/100 | ${finds.length} hallazgos</span>
+      </div>
       <div class="verdict ${stCls}" style="margin-top:16px"><h3>${stTxt}</h3><div>${esc(r.veredicto)}</div>
         ${noGame ? '<div class="muted" style="margin-top:6px">ℹ️ No se detectó el juego abierto durante el escaneo (¿se escaneó antes de entrar al servidor?).</div>' : ''}</div>
       <h2>Datos principales</h2>
@@ -192,11 +275,13 @@ async function viewReport(num) {
               ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(ses.servidor || '-')],
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
-      <h2>Cheats encontrados (${(r.hallazgos || []).length})</h2>
-      <div class="box tablewrap">${finds ? '<table class="list"><tr><th>Nivel</th><th>Tipo</th><th>Hallazgo</th></tr>' + finds + '</table>' : '<p class="muted">No se encontró nada sospechoso.</p>'}</div>
+      ${chartHtml}
+      <h2>Cheats encontrados (${finds.length})</h2>
+      <div class="box">${findingsHtml}</div>
       ${(r.avisos || []).length ? '<h2>Avisos del escaneo</h2><div class="box">' + r.avisos.map(a => '<div class="muted">• ' + esc(a) + '</div>').join('') + '</div>' : ''}
       <h2>Borrar este reporte</h2>
       <div class="box delbox"><input type="text" id="deltoken" placeholder="Token de borrado (te lo dio el programa al subirlo)" autocomplete="off"><button class="danger" id="delbtn">Borrar</button><span class="muted" id="delmsg"></span></div>`;
+
     $('delbtn').onclick = async () => {
       const tok = $('deltoken').value.trim(), key = getKey();
       if (!tok && !key) { $('delmsg').textContent = 'Pegá el token primero.'; return; }
@@ -210,7 +295,7 @@ async function viewReport(num) {
   }
 }
 
-// ------------------------------------------------------------------ admin (clave CHEATSWEEP_API_KEY)
+// ------------------------------------------------------------------ admin
 async function viewAdmin() {
   const id = routeId;
   $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá la clave de admin (CHEATSWEEP_API_KEY de Render, <u>no</u> la de subida). Se guarda solo en este navegador.</p>
