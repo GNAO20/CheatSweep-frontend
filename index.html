@@ -972,20 +972,39 @@ function accessCodesBlock(codes) {
         <td>${c.status === 'unused' ? `<button class="ghost" data-code="${esc(c.code)}" data-codeact="revoke">✖ Revocar</button>` : `<button class="ghost" data-code="${esc(c.code)}" data-codeact="release">♻ Liberar</button>`}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay códigos todavía.</p>'}</div>`;
 }
+function suggestionsBlock(sugg, rules, pending) {
+  const sev = s => (s === 'critical' || s === 'high') ? `<span class="badge bad">${esc(s)}</span>` : s === 'medium' ? `<span class="badge warn">${esc(s)}</span>` : `<span class="badge">${esc(s || '-')}</span>`;
+  const st = s => s === 'added' ? '<span class="badge ok">En el repo</span>' : s === 'ignored' ? '<span class="badge bad">Ignorado</span>' : '<span class="badge warn">Nuevo</span>';
+  return `<div class="box tablewrap"><b>🧬 Detecciones nuevas</b> <span class="badge ${pending ? 'warn' : 'ok'}">${pending} por revisar</span>
+    <p class="muted" style="margin:8px 0 10px">Hacks que el programa encontró y <b>no conocía</b> (no coincidían con ninguna firma). Revisá la regla lista y pegala en <code>rules</code> de <code>signatures.json</code> del repo para que la base crezca. Nada se agrega al repo automáticamente.</p>
+    ${sugg.length ? `<p style="margin-bottom:8px"><button data-sugdlall="1">⬇️ Descargar todas las reglas (JSON)</button></p>
+    <table class="list"><tr><th>Nombre</th><th>sha256</th><th>Gravedad</th><th>Categoría</th><th>Nick</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
+      sugg.map((s, i) => `<tr><td>${esc(s.name || '(sin nombre)')}</td><td class="muted"><code>${esc((s.sha256 || '').slice(0, 16))}${s.sha256 ? '…' : ''}</code></td>
+        <td>${sev(s.severity)}</td><td class="muted">${esc(s.category || '-')}</td><td>${esc(s.nick || '-')}</td>
+        <td class="muted">${esc(when(s.created))}</td><td>${st(s.status)}</td>
+        <td><button data-sugcopy="${i}">📋 Copiar regla</button>
+        ${s.status !== 'added' ? `<button class="ghost" data-sug="${s.sid}" data-sugact="added">✅ Al repo</button>` : ''}
+        ${s.status !== 'ignored' ? `<button class="ghost" data-sug="${s.sid}" data-sugact="ignored">✖ Ignorar</button>` : ''}
+        <button class="danger" data-sugdel="${s.sid}">🗑</button></td></tr>`).join('') + '</table>'
+      : '<p class="muted">Todavía no hay detecciones nuevas.</p>'}</div>`;
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
-    const [d, req, scan, codes] = await Promise.all([
+    const [d, req, scan, codes, sug] = await Promise.all([
       api('/api/results', { headers: { 'X-API-Key': key } }),
       api('/api/admin/requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/scan-requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/codes', { headers: { 'X-API-Key': key } }).catch(() => ({ codes: [] }))
+      api('/api/admin/codes', { headers: { 'X-API-Key': key } }).catch(() => ({ codes: [] })),
+      api('/api/admin/suggestions', { headers: { 'X-API-Key': key } }).catch(() => ({ suggestions: [], rules: [], pending: 0 }))
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 Clave aceptada.';
     const rows = d.results.slice().reverse();
+    const sugRules = sug.rules || [];
     $('adminlist').innerHTML = accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
+      suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) +
       requestsBlock(req.requests || [], req.pending || 0) +
       `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
       <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.</p>
@@ -997,6 +1016,7 @@ async function loadAdmin() {
       const del = g('data-del'), rid = g('data-req'), act = g('data-act'), num = g('data-num');
       const scan = g('data-scan'), scanact = g('data-scanact');
       const code = g('data-code'), codeact = g('data-codeact');
+      const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
       try {
         if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
@@ -1028,6 +1048,25 @@ async function loadAdmin() {
         }
         else if (code && codeact) {
           await api('/api/admin/codes/' + encodeURIComponent(code), { method: 'POST', headers: jh, body: JSON.stringify({ action: codeact }) });
+          loadAdmin();
+        }
+        else if (g('data-sugdlall')) {
+          const blob = new Blob([JSON.stringify(sugRules, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'signatures_sugeridas.json'; a.click();
+          URL.revokeObjectURL(a.href);
+        }
+        else if (sugcopy !== null) {
+          const txt = JSON.stringify(sugRules[Number(sugcopy)], null, 2);
+          try { await navigator.clipboard.writeText(txt); alert('Regla copiada. Pegala dentro de "rules" en signatures.json.'); }
+          catch (err) { prompt('Copiá esta regla dentro de "rules" en signatures.json:', txt); }
+        }
+        else if (sug && sugact) {
+          await api('/api/admin/suggestions/' + sug, { method: 'POST', headers: jh, body: JSON.stringify({ action: sugact }) });
+          loadAdmin();
+        }
+        else if (sugdel) {
+          if (!confirm('¿Borrar esta detección sugerida?')) return;
+          await api('/api/admin/suggestions/' + sugdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
           loadAdmin();
         }
       } catch (err) { alert(err.message); }
