@@ -546,7 +546,8 @@ function viewStats() {
       <div class="chart" id="chart"><p class="muted">Cargando...</p></div>
     </div>
     <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars" id="statbars"></div></div>
-    <div class="box"><b style="display:block;margin-bottom:10px">🏆 Top de jugadores</b><p class="muted" style="margin:-4px 0 10px">Ranking por cantidad de escaneos, vigilancias y cheats detectados. Entrá a un jugador para ver su tabla individual.</p><div class="tablewrap" id="statTop"><p class="muted">Cargando...</p></div></div>`;
+    <div class="box"><b style="display:block;margin-bottom:10px">🏆 Top de jugadores</b><p class="muted" style="margin:-4px 0 10px">Ranking por cantidad de escaneos, vigilancias y cheats detectados. Entrá a un jugador para ver su tabla individual.</p><div class="tablewrap" id="statTop"><p class="muted">Cargando...</p></div></div>
+    <div class="box"><b style="display:block;margin-bottom:10px">🗺️ Resumen por servidor</b><p class="muted" style="margin:-4px 0 10px">Cómo se reparten los informes en cada servidor: cuántos jugadores pasaron, cuántos resultaron limpios, sospechosos o con cheats, y los hallazgos graves acumulados.</p><div class="tablewrap" id="statServers"><p class="muted">Cargando...</p></div></div>`;
   loadStats();
 }
 // Barras horizontales del resumen por estado (se usa en Estadísticas y en el perfil de cada jugador)
@@ -567,6 +568,22 @@ function topRows(top) {
       <td>${p.cheats ? '<span class="badge bad">' + p.cheats + '</span>' : '0'}</td>
       <td>${p.suspects ? '<span class="badge warn">' + p.suspects + '</span>' : '0'}</td>
       <td class="muted">${esc(when(p.ultimo))}</td></tr>`).join('') + '</table>';
+}
+// Tabla resumen por servidor (se muestra en Estadísticas): por servidor, cuántos informes, jugadores y el reparto por estado
+function serverRows(servers) {
+  if (!servers || !servers.length) return '<p class="muted">Todavía no hay informes por servidor.</p>';
+  const celda = (v, cls) => v ? `<span class="badge ${cls}">${v}</span>` : '0';
+  return `<table class="list"><tr><th>Servidor</th><th>Reportes</th><th>Escaneos</th><th>Jugadores</th><th>Con cheats</th><th>Sospechosos</th><th>Limpios</th><th>Hallazgos graves</th><th>Último</th></tr>` +
+    servers.map(s => `<tr>
+      <td>${s.servidor ? esc(serverLabel(s.servidor)) : '<span class="muted">Sin servidor detectado</span>'}</td>
+      <td>${s.total}</td>
+      <td>${s.scans}</td>
+      <td>${s.players}</td>
+      <td>${celda(s.cheats, 'bad')}</td>
+      <td>${celda(s.suspects, 'warn')}</td>
+      <td>${s.clean ? '<span class="badge ok">' + s.clean + '</span>' : '0'}</td>
+      <td>${s.serious ? '<span class="sev-high">' + s.serious + '</span>' : '0'}</td>
+      <td class="muted">${esc(when(s.ultimo))}</td></tr>`).join('') + '</table>';
 }
 // Rellena los dias sin datos (con 0) para que la curva abarque todo el periodo
 function fillSeries(series, days) {
@@ -599,7 +616,7 @@ function lineChart(series) {
 async function loadStats() {
   const id = routeId;
   try {
-    const [s, d, t] = await Promise.all([api('/api/public/stats'), api('/api/public/stats/daily?days=30'), api('/api/public/top?limit=20')]);
+    const [s, d, t, sv] = await Promise.all([api('/api/public/stats'), api('/api/public/stats/daily?days=30'), api('/api/public/top?limit=20'), api('/api/public/stats/servers?limit=50')]);
     if (id !== routeId) return;
     $('statcards').innerHTML = [['Reportes totales', s.total], ['Escaneos', s.scans], ['Vigilancias', s.watches], ['Con cheats', s.cheats], ['Jugadores', s.players]]
       .map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
@@ -608,7 +625,8 @@ async function loadStats() {
     const sum = k => serie.reduce((a, r) => a + (r[k] || 0), 0);
     $('statbars').innerHTML = statusBars(sum('clean'), sum('suspect'), sum('cheats'));
     $('statTop').innerHTML = topRows(t.top);
-  } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; $('statTop').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; } }
+    $('statServers').innerHTML = serverRows(sv.servers);
+  } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; $('statTop').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statServers').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; } }
 }
 
 // ------------------------------------------------------------------ como limpiar trucos
