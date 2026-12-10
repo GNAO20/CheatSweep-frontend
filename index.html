@@ -88,6 +88,41 @@ const LIVE_SECONDS = 120;
 const PAGE = 30;
 const STATUS = { clean: ['✅ Limpio', 'ok'], suspect: ['⚠️ Sospechoso', 'warn'], cheats: ['❌ Cheats encontrados', 'bad'] };
 const SEV = { critical: 'CRÍTICO', high: 'ALTO', medium: 'MEDIO', low: 'BAJO', info: 'INFO' };
+// Nombre del servidor de la comunidad (argentinacs.com.ar) por su ip:puerto
+const SERVER_NAMES = {
+  '45.235.98.59:27015': 'Solo Dust2',
+  '45.235.98.50:27015': 'Solo Dust2 II',
+  '45.235.98.62:27015': 'Solo Dust2 Clasico',
+  '45.235.98.65:27015': 'Solo Publico II',
+  '45.235.99.18:27015': 'Dust2 III',
+  '45.235.98.62:27017': 'Solo Clasico II',
+  '45.235.98.48:27044': 'Clasico',
+  '45.235.98.67:27015': 'Publico',
+  '45.235.98.40:27015': 'Dust2 VIPS',
+  '45.235.98.61:27019': 'Solo Inferno',
+  '45.235.98.74:27015': 'Solo Inferno II',
+  '45.235.98.66:27015': 'Solo Inferno Clasico',
+  '45.235.98.59:27021': 'Solo Aztec',
+  '45.235.98.69:27015': 'Solo Dust2 Largo',
+  '45.235.98.44:27015': 'Solo Mirage',
+  '45.235.98.42:27015': 'Assault',
+  '45.235.98.59:27017': 'Solo Iceworld',
+  '45.235.98.59:27023': 'Solo Pool Day',
+  '45.235.98.59:27014': 'Solo AWP',
+  '45.235.98.59:27025': 'Deathmatch',
+  '45.235.98.50:27034': 'GunGame',
+  '45.235.98.62:27016': 'Capture The Flag',
+  '45.235.99.18:27029': 'Zombie Plague',
+  '45.235.98.59:27019': 'Automix I',
+  '45.235.99.18:27023': 'Automix II',
+  '45.235.98.42:27045': '2 vs 2',
+  '45.235.98.50:27024': '3 vs 3',
+  '45.235.98.41:25565': 'Minecraft Java (PC)',
+  '45.235.98.41:19132': 'Minecraft Bedrock (celu/tablet)'
+};
+const serverName = ip => SERVER_NAMES[ip] || '';
+// "Nombre (ip:puerto)" si lo conocemos, o la ip sola si no
+const serverLabel = ip => { const n = serverName(ip); return n ? n + ' (' + ip + ')' : (ip || '-'); };
 let search = { q: '', kind: '', status: '', offset: 0 };
 let routeId = 0, timer = null;
 
@@ -182,7 +217,7 @@ async function loadList() {
       d.reports.map(r => `<tr>
         <td><a href="#/report/${r.num}">#${r.num}</a></td>
         <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
-        <td>${esc(r.servidor || '-')}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
+        <td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
         <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
     const from = d.offset + 1, to = d.offset + d.reports.length;
     $('pager').innerHTML = `<button class="ghost" ${d.offset ? '' : 'disabled'} id="prev">← Anterior</button><span class="muted">${from}-${to} de ${d.total}</span><button class="ghost" ${to < d.total ? '' : 'disabled'} id="next">Siguiente →</button>`;
@@ -278,7 +313,7 @@ async function viewReport(num) {
               ['PC', esc(r.pc || '-')], ['IP del jugador', esc(r.ip || '-')], ['Sistema operativo', esc(r.sistema || '-')],
               ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/buscar/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
         ${kv([['Hora de creación del reporte', esc(when(r.recibido))], ['Última actualización', esc(when(r.actualizado))], ['Inicio del escaneo', esc(r.inicio || '-')],
-              ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(ses.servidor || '-')],
+              ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor))],
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
       ${chartHtml}
