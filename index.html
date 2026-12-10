@@ -16,7 +16,8 @@ a { color: #5aa9e6; text-decoration: none; } a:hover { text-decoration: underlin
 .top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; }
 .top .logo { font-size: 1.4em; font-weight: 700; color: #4caf50; }
 .top nav a { margin-right: 14px; color: #aab4c3; } .top nav a.on { color: #fff; }
-.credit-top { margin-left: auto; color: #aab4c3; font-size: .9em; } .credit-top b { color: #4caf50; }
+.visits { margin-left: auto; color: #aab4c3; font-size: .9em; background: rgba(76,175,80,.12); border: 1px solid rgba(76,175,80,.4); padding: 4px 10px; border-radius: 999px; white-space: nowrap; } .visits b { color: #4caf50; }
+.credit-top { margin-left: 14px; color: #aab4c3; font-size: .9em; } .credit-top b { color: #4caf50; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
 h2 { color: #fff; font-size: 1.15em; margin: 26px 0 10px; }
 .box { background: rgba(18,23,32,.80); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(46,58,76,.7); border-radius: 4px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.35); }
@@ -83,19 +84,53 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .sitefoot .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: space-between; padding: 0; }
 .sitefoot .sign { color: #d8dee9; } .sitefoot .sign b { color: #4caf50; }
 .sitefoot .legal { color: #8b96a8; font-size: .82em; }
+/* Barra de aviso (sin conexion) */
+.netbar { background: rgba(122,74,0,.92); color: #ffe0b2; text-align: center; padding: 9px 14px; font-size: .88em; border-bottom: 1px solid #7a4a00; }
+.netbar a { color: #fff; text-decoration: underline; }
+/* Aviso dentro de un informe guardado sin conexion */
+.offline-note { background: rgba(122,74,0,.35); border: 1px solid #7a4a00; color: #ffe0b2; padding: 9px 12px; border-radius: 4px; margin-bottom: 12px; font-size: .88em; }
+/* Estadisticas: grafico de lineas + leyenda */
+.chart-head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.legend { color: #aab4c3; font-size: .82em; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.legend i.lg { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.chart svg { width: 100%; height: auto; display: block; }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bars .brow { display: flex; align-items: center; gap: 10px; }
+.bars .blab { width: 150px; color: #c5cedb; font-size: .88em; }
+.bars .btrack { flex: 1; background: #0b0e13; border-radius: 999px; height: 14px; overflow: hidden; }
+.bars .bfill { height: 100%; border-radius: 999px; display: block; }
+.bars .bnum { width: 60px; text-align: right; color: #fff; font-size: .85em; }
+/* Guia de limpieza */
+.guide ol { margin: 8px 0 8px 22px; } .guide li { margin: 7px 0; line-height: 1.45; }
+.guide code { background: #0b0e13; border: 1px solid #2c3646; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: .85em; }
+.guide .warnline { color: #ffb74d; margin-bottom: 8px; }
+.guide h3 { color: #fff; margin: 14px 0 4px; font-size: 1em; }
+/* Formularios de solicitud */
+.fld { display: block; margin: 10px 0; color: #c5cedb; font-size: .92em; }
+.fld input, .fld select, .fld textarea { display: block; width: 100%; margin-top: 5px; }
+.fld textarea { background: #0b0e13; border: 1px solid #2c3646; color: #fff; padding: 9px 10px; border-radius: 3px; font-size: 1em; font-family: inherit; resize: vertical; min-height: 70px; }
 </style>
 </head>
 <body>
 <div class="top">
   <span class="logo">🛡️ CheatSweep</span>
-  <nav><a href="#/" id="nav-home">Reportes</a><a href="#/admin" id="nav-admin">Admin</a></nav>
+  <nav>
+    <a href="#/" id="nav-home">Reportes</a>
+    <a href="#/escaneos" id="nav-scans">Escaneos</a>
+    <a href="#/stats" id="nav-stats">Estadísticas</a>
+    <a href="#/limpiar" id="nav-clean">Limpiar PC</a>
+    <a href="#/solicitar" id="nav-req">Solicitar borrado</a>
+    <a href="#/admin" id="nav-admin">Admin</a>
+  </nav>
+  <span class="visits" id="visits" title="Visitas a la web">👁️ <b>—</b></span>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
 </div>
+<div id="netbar" class="netbar" hidden></div>
 <div class="wrap" id="view"></div>
 <footer class="sitefoot">
   <div class="wrap">
     <span class="sign">🛡️ CheatSweep &middot; creado por <b>Akanetendo</b></span>
-    <span class="legal">&copy; 2026 Akanetendo &middot; Todos los derechos reservados &middot; Prohibido su uso indebido o sin autorización.</span>
+    <span class="legal">&copy; 2026-2035 Akanetendo &middot; Todos los derechos reservados &middot; Código, diseño e idea registrados. Prohibida la copia total o parcial.</span>
   </div>
 </footer>
 
@@ -168,16 +203,57 @@ async function api(path, opts) {
 const isLive = (r, serverTime) => r.en_vivo && ((serverTime ? Date.parse(serverTime) : Date.now()) - Date.parse(r.actualizado)) / 1000 <= LIVE_SECONDS;
 const badge = s => { const [txt, cls] = STATUS[s] || ['-', '']; return `<span class="badge ${cls}">${txt}</span>`; };
 
+// ------------------------------------------------------------------ conexion / visitas / modo sin conexion
+function setNet(offline, msg) {
+  const b = $('netbar'); if (!b) return;
+  if (offline) { b.hidden = false; b.innerHTML = msg || '📴 Sin conexión con la API. Podés ver los informes guardados en <a href="#/guardados">Informes guardados</a>.'; }
+  else b.hidden = true;
+}
+function applyVisits(d) {
+  const v = $('visits'); if (!v) return;
+  v.innerHTML = '👁️ <b>' + esc(d.visits) + '</b>' + (d.online != null ? ' <span style="color:#8b96a8">· ' + esc(d.online) + ' en línea</span>' : '');
+}
+async function loadVisits(initial) {
+  try {
+    const d = await api('/api/public/visits', initial ? { method: 'POST' } : undefined);
+    applyVisits(d); setNet(false); return d;
+  } catch (e) { if (!initial) setNet(true); return null; }
+}
+const OFFLINE_KEY = 'cheatsweep_offline';
+function offlineMap() { try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '{}'); } catch (e) { return {}; } }
+function cacheReport(r) {
+  if (!r || !r.num) return;
+  try {
+    const m = offlineMap();
+    m[r.num] = { num: r.num, nick: r.nick, servidor: r.servidor, status: r.status, puntaje: r.puntaje, hallazgos: r.hallazgos, actualizado: r.actualizado, tipo: r.kind, data: r };
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify(m));
+  } catch (e) { }
+}
+// Filas de la tabla de informes (se usa en la lista principal y en la de escaneos)
+function reportsRows(d) {
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+    d.reports.map(r => `<tr>
+      <td><a href="#/report/${r.num}">#${r.num}</a></td>
+      <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
+      <td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
+      <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
+}
+
 // ------------------------------------------------------------------ rutas
+function setNav(active) { document.querySelectorAll('.top nav a').forEach(a => { a.className = (a.id === active) ? 'on' : ''; }); }
 function route() {
   clearTimeout(timer); routeId++;
   let h = '/';
   try { h = decodeURIComponent((location.hash || '#/').slice(1)); } catch (e) { }
-  $('nav-home').className = $('nav-admin').className = '';
   let m;
-  if ((m = h.match(/^\/report\/(\d+)$/))) { viewReport(+m[1]); }
-  else if (h === '/admin') { $('nav-admin').className = 'on'; viewAdmin(); }
-  else { $('nav-home').className = 'on'; search.q = (m = h.match(/^\/buscar\/(.*)$/)) ? m[1] : ''; search.offset = 0; viewHome(); }
+  if ((m = h.match(/^\/report\/(\d+)$/))) { setNav(''); viewReport(+m[1]); }
+  else if (h === '/admin') { setNav('nav-admin'); viewAdmin(); }
+  else if (h === '/escaneos') { setNav('nav-scans'); viewScans(); }
+  else if (h === '/stats') { setNav('nav-stats'); viewStats(); }
+  else if (h === '/limpiar') { setNav('nav-clean'); viewClean(); }
+  else if ((m = h.match(/^\/solicitar(?:\?n=(\d+))?$/))) { setNav('nav-req'); viewRequest(m && m[1] ? +m[1] : 0); }
+  else if (h === '/guardados') { setNav(''); viewSaved(); }
+  else { setNav('nav-home'); search.q = (m = h.match(/^\/buscar\/(.*)$/)) ? m[1] : ''; search.offset = 0; viewHome(); }
 }
 window.addEventListener('hashchange', route);
 
@@ -231,12 +307,7 @@ async function loadList() {
     const d = await api('/api/public/reports?' + qs);
     if (id !== routeId) return;
     if (!d.reports.length) { $('list').innerHTML = '<p class="muted" style="text-align:center;padding:14px">No hay reportes' + (search.q ? ' para "' + esc(search.q) + '"' : ' todavía') + '.</p>'; $('pager').innerHTML = ''; return; }
-    $('list').innerHTML = `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
-      d.reports.map(r => `<tr>
-        <td><a href="#/report/${r.num}">#${r.num}</a></td>
-        <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
-        <td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
-        <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
+    $('list').innerHTML = reportsRows(d);
     const from = d.offset + 1, to = d.offset + d.reports.length;
     $('pager').innerHTML = `<button class="ghost" ${d.offset ? '' : 'disabled'} id="prev">← Anterior</button><span class="muted">${from}-${to} de ${d.total}</span><button class="ghost" ${to < d.total ? '' : 'disabled'} id="next">Siguiente →</button>`;
     $('prev').onclick = () => { search.offset = Math.max(0, search.offset - PAGE); loadList(); };
@@ -246,16 +317,11 @@ async function loadList() {
 }
 
 // ------------------------------------------------------------------ un reporte (mejorado)
-async function viewReport(num) {
-  const id = routeId;
-  $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar ~1 min)...</p>';
-  try {
-    const d = await api('/api/public/report/' + num);
-    if (id !== routeId) return;
-    const r = d.report, live = isLive(r, d.server_time);
-    const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
-    const noGame = r.kind === 'scan' && !(r.sesiones || []).length;
-    const finds = r.hallazgos || [];
+function reportHtml(r, live, offline) {
+  const num = r.num;
+  const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
+  const noGame = r.kind === 'scan' && !(r.sesiones || []).length;
+  const finds = r.hallazgos || [];
 
     // Agrupar hallazgos por severidad
     const groups = { critical: [], high: [], medium: [], low: [], info: [] };
@@ -307,15 +373,17 @@ async function viewReport(num) {
     // Botón de compartir
     const shareUrl = window.location.origin + window.location.pathname + '#/report/' + num;
 
-    $('view').innerHTML = `
+    return `
+      ${offline ? '<div class="offline-note">📴 Sin conexión: este es el informe guardado en tu navegador (última vez visto: ' + esc(when(r.actualizado)) + ').</div>' : ''}
       <div class="player-summary">
         <div>
           <p><a class="back" href="#/">←</a><b style="font-size:1.25em">${esc(r.nick || 'Sin nick')}</b> <span class="muted">(reporte número #${r.num})</span>
             ${r.kind === 'watch' ? '<span class="tag' + (live ? ' live">EN VIVO' : '">VIGILANCIA ' + (r.en_vivo ? 'INTERRUMPIDA' : 'FINALIZADA')) + '</span>' : ''}</p>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button class="share-btn" onclick="navigator.clipboard.writeText('${esc(shareUrl)}').then(() => alert('Link copiado al portapapeles'))">📋 Copiar link</button>
-          ${r.kind === 'watch' ? '<button class="share-btn" onclick="location.hash=\'#/report/' + num + '\'; viewReport(' + num + ');">🔄 Actualizar</button>' : ''}
+          <a class="share-btn" href="#/solicitar?n=${num}">🗑️ Solicitar borrado</a>
+          ${r.kind === 'watch' ? '<button class="share-btn" id="refreshBtn">🔄 Actualizar</button>' : ''}
         </div>
       </div>
       <div class="player-status">
@@ -338,20 +406,242 @@ async function viewReport(num) {
       <h2>Cheats encontrados (${finds.length})</h2>
       <div class="box">${findingsHtml}</div>
       ${(r.avisos || []).length ? '<h2>Avisos del escaneo</h2><div class="box">' + r.avisos.map(a => '<div class="muted">• ' + esc(a) + '</div>').join('') + '</div>' : ''}
-      <h2>Borrar este reporte</h2>
-      <div class="box delbox"><input type="text" id="deltoken" placeholder="Token de borrado (te lo dio el programa al subirlo)" autocomplete="off"><button class="danger" id="delbtn">Borrar</button><span class="muted" id="delmsg"></span></div>`;
+      <h2>Borrado del informe</h2>
+      <div class="box">
+        <p class="muted">Por seguridad, los informes los borra únicamente un administrador. Si este informe es un error o te perjudica, mandá una solicitud y la revisamos.</p>
+        <p style="margin-top:12px"><a class="btn" href="#/solicitar?n=${num}">🗑️ Solicitar borrado al administrador</a></p>
+      </div>`;
+}
 
-    $('delbtn').onclick = async () => {
-      const tok = $('deltoken').value.trim(), key = getKey();
-      if (!tok && !key) { $('delmsg').textContent = 'Pegá el token primero.'; return; }
-      if (!confirm('¿Borrar el reporte #' + num + '? No se puede deshacer.')) return;
-      try { await api('/api/public/report/' + num, { method: 'DELETE', headers: Object.assign({ 'X-Delete-Token': tok }, key ? { 'X-API-Key': key } : {}) }); location.hash = '#/'; }
-      catch (e) { $('delmsg').textContent = '❌ ' + e.message; }
-    };
-    if (live) timer = setTimeout(() => { if (id === routeId) viewReport(num); }, 15000);
+async function viewReport(num) {
+  const id = routeId;
+  $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar ~1 min)...</p>';
+  try {
+    const d = await api('/api/public/report/' + num);
+    if (id !== routeId) return;
+    cacheReport(d.report);
+    showReport(d.report, { live: isLive(d.report, d.server_time) });
   } catch (e) {
-    if (id === routeId) $('view').innerHTML = '<p><a class="back" href="#/">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b></div>';
+    if (id !== routeId) return;
+    const cached = offlineMap()[num];
+    if (cached && cached.data) { showReport(cached.data, { live: false, offline: true }); }
+    else { $('view').innerHTML = '<p><a class="back" href="#/">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b><p class="muted" style="margin-top:8px">No tengo este informe guardado para verlo sin conexión.</p></div>'; }
   }
+}
+
+function showReport(r, opts) {
+  const num = r.num;
+  $('view').innerHTML = reportHtml(r, !!opts.live, !!opts.offline);
+  const refreshBtn = $('refreshBtn');
+  if (refreshBtn) refreshBtn.onclick = () => viewReport(num);
+  if (opts.live && !opts.offline) timer = setTimeout(() => viewReport(num), 15000);
+}
+
+// ------------------------------------------------------------------ lista de escaneos
+let scans = { q: '', kind: '', status: '', offset: 0 };
+function scansRows(d) {
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>IP</th><th>Servidor</th><th>Informe</th><th>Tipo</th><th>Hallazgos</th><th>Tiempo</th><th></th></tr>` +
+    d.reports.map(r => `<tr>
+      <td><a href="#/report/${r.num}">#${r.num}</a></td>
+      <td><a href="#/buscar/${encodeURIComponent(r.nick || '')}"><b>${esc(r.nick || 'sin nick')}</b></a>${r.en_vivo ? ' <span class="tag live">EN VIVO</span>' : ''}</td>
+      <td class="muted">${esc(r.ip || '-')}</td>
+      <td>${esc(serverLabel(r.servidor))}</td>
+      <td>${badge(r.status)}</td>
+      <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
+      <td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' grave' + (r.graves > 1 ? 's' : '') + ')</span>' : ''}</td>
+      <td class="muted">${esc(when(r.actualizado))}</td>
+      <td><a class="share-btn" href="#/report/${r.num}">Ver detalle</a></td></tr>`).join('') + '</table>';
+}
+function viewScans() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">🧾 Lista de escaneos</h2>
+    <p class="muted" style="margin-bottom:12px">Todos los informes que subieron los jugadores. Entrá a cualquiera para ver el detalle completo.</p>
+    <form class="box search" id="scanform">
+      <input type="text" id="sq" placeholder="Buscar por nick, servidor, PC o número de informe" value="${esc(scans.q)}">
+      <select id="ss"><option value="">Todos los estados</option><option value="clean">Limpio</option><option value="suspect">Sospechoso</option><option value="cheats">Cheats encontrados</option></select>
+      <select id="sk"><option value="">Escaneos y vigilancias</option><option value="scan">Solo escaneos</option><option value="watch">Solo vigilancias</option></select>
+      <button>🔎 Buscar</button>
+    </form>
+    <div class="box"><div class="tablewrap" id="scanlist"><p class="muted">Cargando...</p></div><div class="pager" id="scanpager"></div></div>`;
+  $('ss').value = scans.status; $('sk').value = scans.kind;
+  $('scanform').onsubmit = e => {
+    e.preventDefault();
+    scans.q = $('sq').value.trim(); scans.status = $('ss').value; scans.kind = $('sk').value; scans.offset = 0;
+    loadScans();
+  };
+  loadScans();
+}
+async function loadScans() {
+  const id = routeId;
+  const qs = new URLSearchParams({ q: scans.q, kind: scans.kind, status: scans.status, limit: PAGE, offset: scans.offset });
+  $('scanlist').innerHTML = '<p class="muted">Cargando...</p>';
+  try {
+    const d = await api('/api/public/reports?' + qs);
+    if (id !== routeId) return;
+    if (!d.reports.length) { $('scanlist').innerHTML = '<p class="muted" style="text-align:center;padding:14px">No hay informes para mostrar.</p>'; $('scanpager').innerHTML = ''; return; }
+    $('scanlist').innerHTML = scansRows(d);
+    const from = d.offset + 1, to = d.offset + d.reports.length;
+    $('scanpager').innerHTML = `<button class="ghost" ${d.offset ? '' : 'disabled'} id="sprev">← Anterior</button><span class="muted">${from}-${to} de ${d.total}</span><button class="ghost" ${to < d.total ? '' : 'disabled'} id="snext">Siguiente →</button>`;
+    $('sprev').onclick = () => { scans.offset = Math.max(0, scans.offset - PAGE); loadScans(); };
+    $('snext').onclick = () => { scans.offset += PAGE; loadScans(); };
+    if (d.reports.some(r => isLive(r, d.server_time))) timer = setTimeout(loadScans, 20000);
+  } catch (e) { if (id === routeId) $('scanlist').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; }
+}
+
+// ------------------------------------------------------------------ estadisticas
+function viewStats() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">📊 Estadísticas</h2>
+    <p class="muted" style="margin-bottom:12px">Actividad de CheatSweep en los últimos 30 días.</p>
+    <div class="cards" id="statcards"></div>
+    <div class="box">
+      <div class="chart-head">
+        <b>Informes por día</b>
+        <span class="legend"><span><i class="lg" style="background:#4caf50"></i>Limpios</span><span><i class="lg" style="background:#ff9800"></i>Sospechosos</span><span><i class="lg" style="background:#f44336"></i>Con cheats</span><span><i class="lg" style="background:#5aa9e6"></i>Total</span></span>
+      </div>
+      <div class="chart" id="chart"><p class="muted">Cargando...</p></div>
+    </div>
+    <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars" id="statbars"></div></div>`;
+  loadStats();
+}
+function lineChart(series) {
+  if (!series || !series.length) return '<p class="muted">Todavía no hay datos para graficar.</p>';
+  const W = 960, H = 300, pad = { l: 48, r: 16, t: 16, b: 34 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const keys = [['total', '#5aa9e6'], ['clean', '#4caf50'], ['suspect', '#ff9800'], ['cheats', '#f44336']];
+  const max = Math.max(1, ...series.map(r => r.total || 0));
+  const step = series.length > 1 ? iw / (series.length - 1) : 0;
+  const X = i => pad.l + i * step, Y = v => pad.t + ih - (v / max) * ih;
+  const grid = [0, .25, .5, .75, 1].map(f => { const y = pad.t + ih - f * ih; return `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#232b38"/><text x="${pad.l - 8}" y="${y + 4}" fill="#8b96a8" font-size="11" text-anchor="end">${Math.round(f * max)}</text>`; }).join('');
+  const paths = keys.map(([k, c]) => `<path d="${series.map((r, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(r[k] || 0).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`).join('');
+  const every = Math.max(1, Math.ceil(series.length / 8));
+  const xlabels = series.map((r, i) => (i % every === 0 || i === series.length - 1) ? `<text x="${X(i)}" y="${H - 10}" fill="#8b96a8" font-size="10" text-anchor="middle">${esc((r.dia || '').slice(5))}</text>` : '').join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${paths}${xlabels}</svg>`;
+}
+async function loadStats() {
+  const id = routeId;
+  try {
+    const [s, d] = await Promise.all([api('/api/public/stats'), api('/api/public/stats/daily?days=30')]);
+    if (id !== routeId) return;
+    $('statcards').innerHTML = [['Reportes totales', s.total], ['Escaneos', s.scans], ['Vigilancias', s.watches], ['Con cheats', s.cheats], ['Jugadores', s.players]]
+      .map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+    $('chart').innerHTML = lineChart(d.series);
+    const sum = k => d.series.reduce((a, r) => a + (r[k] || 0), 0);
+    const rows = [['Limpios', sum('clean'), '#4caf50'], ['Sospechosos', sum('suspect'), '#ff9800'], ['Con cheats', sum('cheats'), '#f44336']];
+    const mx = Math.max(1, ...rows.map(r => r[1]));
+    $('statbars').innerHTML = rows.map(([l, v, c]) => `<div class="brow"><span class="blab">${l}</span><span class="btrack"><span class="bfill" style="width:${(v / mx * 100).toFixed(1)}%;background:${c}"></span></span><span class="bnum">${v}</span></div>`).join('');
+  } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; } }
+}
+
+// ------------------------------------------------------------------ como limpiar trucos
+function viewClean() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">🧹 Cómo limpiar tu PC de trucos</h2>
+    <div class="box guide">
+      <p class="warnline">⚠️ Ojo: hacé todo esto bajo tu propio riesgo y con la PC recién arrancada. CheatSweep NO borra nada solo: te guía para que lo hagas vos. Ante la duda, mové el archivo a una carpeta aparte en vez de borrarlo.</p>
+
+      <h3>1) Cerrá el juego y mirá el informe</h3>
+      <ol>
+        <li>Salí del juego (Counter-Strike 1.6 / Minecraft) y del launcher.</li>
+        <li>Abrí el informe de CheatSweep: en cada hallazgo te muestra la <b>ruta exacta</b> del archivo sospechoso.</li>
+        <li>Copiá esa ruta y andá a esa carpeta. Mové el archivo a una carpeta nueva (por ejemplo <code>C:\\cuarentena</code>) en vez de borrarlo, por si te equivocás.</li>
+      </ol>
+
+      <h3>2) Desinstalá el truco por el panel de control</h3>
+      <ol>
+        <li>Inicio → Configuración → Aplicaciones, o Panel de control → Agregar o quitar programas.</li>
+        <li>Buscá el nombre del truco (suele aparecer como "cheat", "hack", "injector", "loader", "aim", "wall").</li>
+        <li>Desinstalalo y, si te pide reiniciar, reiniciá.</li>
+      </ol>
+
+      <h3>3) Revisá la carpeta del juego y el Config</h3>
+      <ol>
+        <li>Andá a la carpeta del juego (por ejemplo <code>...\\Half-Life\\cstrike</code> o <code>.minecraft</code>).</li>
+        <li>Mirá si hay <code>.dll</code>, <code>.asi</code>, <code>.exe</code> o mods que no reconozcas, sobre todo con nombres raros.</li>
+        <li>Revisá la carpeta <code>cstrike\\config.cfg</code> y <code>cstrike\\userconfig.cfg</code>: los scripts o binds automáticos también pueden ser sospechosos.</li>
+      </ol>
+
+      <h3>4) Limpiá archivos y accesos directos sueltos</h3>
+      <ol>
+        <li>Vacía la papelera de reciclaje (y también la de las otras unidades).</li>
+        <li>Revisá Descargas, Escritorio y la carpeta temporal <code>%TEMP%</code>.</li>
+        <li>Borrá los accesos directos del truco (en el Escritorio y en el Menú Inicio) para no abrirlo por error.</li>
+      </ol>
+
+      <h3>5) Limpiá los rastros</h3>
+      <ol>
+        <li>Historial del navegador (Chrome, Edge, Firefox): borrá las descargas del truco.</li>
+        <li>Ejecutá <code>Prefetch</code>: abrí <code>%SystemRoot%\\Prefetch</code> y borrá los ejecutables del truco que reconozcas.</li>
+        <li>Si sabés hacerlo, revisá el registro (<code>regedit</code>) y buscá el nombre del truco; borrá solo las claves que sean 100% suyas.</li>
+      </ol>
+
+      <h3>6) Volvé a escanear para confirmar</h3>
+      <ol>
+        <li>Reiniciá la PC y volvé a correr CheatSweep.</li>
+        <li>Si sigue apareciendo, mandanos el número del informe por la sección de solicitud y lo revisamos.</li>
+      </ol>
+
+      <p class="muted" style="margin-top:14px">Consejo final: el mejor antivirus es no descargar trucos. Casi todos traen virus o roban cuentas de Steam.</p>
+    </div>`;
+}
+
+// ------------------------------------------------------------------ solicitar borrado (lo aprueba el admin)
+function viewRequest(num) {
+  num = num || 0;
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">🗑️ Solicitar borrado de un informe</h2>
+    <div class="box">
+      <p class="muted">Los informes solo los borra un <b>administrador</b>. Completá el formulario y él lo revisa. No se borra de forma automática.</p>
+      <form id="reqform">
+        <label class="fld">Número de informe<input type="text" id="rnum" inputmode="numeric" placeholder="Ej: 120" value="${num ? esc(num) : ''}"></label>
+        <label class="fld">Motivo<select id="rmotivo">
+          <option value="">Elegí un motivo...</option>
+          <option>Falso positivo: el programa marcó algo que no es un truco</option>
+          <option>El informe no es mío / es de otra persona</option>
+          <option>Ya limpié la PC y quiero que lo revisen</option>
+          <option>Otro</option>
+        </select></label>
+        <label class="fld">Contanos un poco más (obligatorio)<textarea id="rdetalle" placeholder="Explicá brevemente por qué querés que se borre el informe..."></textarea></label>
+        <label class="fld">Contacto (opcional)<input type="text" id="rcontacto" placeholder="Discord, mail o Steam, por si el admin te necesita"></label>
+        <button>📨 Enviar solicitud</button> <span class="muted" id="reqmsg"></span>
+      </form>
+    </div>
+    <div class="box"><b>¿Qué pasa después?</b>
+      <ol class="guide" style="margin:8px 0 0 22px">
+        <li>Tu pedido queda en la lista de solicitudes del administrador.</li>
+        <li>El admin revisa el informe y decide.</li>
+        <li>Si lo aprueba, el informe se borra; si no, queda como está.</li>
+      </ol>
+    </div>`;
+  $('reqform').onsubmit = async e => {
+    e.preventDefault();
+    const n = parseInt(($('rnum').value || '').replace(/\\D/g, ''), 10);
+    const motivo = $('rmotivo').value, detalle = $('rdetalle').value.trim(), contacto = $('rcontacto').value.trim();
+    if (!n) { $('reqmsg').textContent = '❌ Poné el número de informe.'; return; }
+    if (!motivo) { $('reqmsg').textContent = '❌ Elegí un motivo.'; return; }
+    if (detalle.length < 5) { $('reqmsg').textContent = '❌ Contá un poco más en el detalle.'; return; }
+    $('reqmsg').textContent = 'Enviando...';
+    try {
+      await api('/api/public/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ num: n, motivo: motivo + ' — ' + detalle, contacto }) });
+      $('view').insertAdjacentHTML('afterbegin', '<div class="box" style="border-left:4px solid #4caf50"><b style="color:#4caf50">✅ ¡Solicitud enviada!</b> El informe #' + esc(n) + ' quedó en revisión. Un administrador lo va a mirar.</div>');
+      $('reqform').reset(); $('reqmsg').textContent = '';
+    } catch (err) { $('reqmsg').textContent = '❌ ' + err.message; }
+  };
+}
+
+// ------------------------------------------------------------------ visor sin conexion
+function viewSaved() {
+  const list = Object.values(offlineMap()).sort((a, b) => String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">📴 Informes guardados (sin conexión)</h2>
+    <p class="muted" style="margin-bottom:12px">Estos informes quedaron guardados en tu navegador cuando los abriste. Podés verlos aunque la web esté caída.</p>
+    ${list.length ? `<div class="box"><p style="margin-bottom:10px"><button class="ghost" id="clearoff">🧽 Vaciar lista</button> <span class="muted">${list.length} informe${list.length === 1 ? '' : 's'} guardado${list.length === 1 ? '' : 's'}</span></p>
+      <div class="tablewrap"><table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>Estado</th><th>Guardado</th><th></th></tr>
+      ${list.map(r => `<tr><td>#${esc(r.num)}</td><td><b>${esc(r.nick || 'sin nick')}</b></td><td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td class="muted">${esc(when(r.actualizado))}</td><td><a class="share-btn" href="#/report/${esc(r.num)}">Ver</a></td></tr>`).join('')}
+      </table></div></div>`
+      : '<div class="box"><p class="muted">Todavía no hay informes guardados. Abrí algunos informes con conexión y van a quedar acá para verlos sin internet.</p></div>'}`;
+  const c = $('clearoff');
+  if (c) c.onclick = () => { try { localStorage.removeItem(OFFLINE_KEY); } catch (e) { } viewSaved(); };
 }
 
 // ------------------------------------------------------------------ admin
@@ -362,28 +652,50 @@ async function viewAdmin() {
   $('savekey').onclick = () => { const v = $('adminkey').value.trim(); if (!v) { $('keymsg').textContent = 'Pegá la clave primero.'; return; } if (!setKey(v)) $('keymsg').textContent = 'Tu navegador no deja guardar la clave (¿modo privado?).'; $('adminkey').value = ''; loadAdmin(); };
   if (getKey()) loadAdmin(); else $('keymsg').textContent = 'Sin clave guardada.';
 }
+function requestsBlock(reqs, pending) {
+  return `<div class="box tablewrap"><b>🗑️ Solicitudes de borrado</b> <span class="badge ${pending ? 'warn' : 'ok'}">${pending} pendiente${pending === 1 ? '' : 's'}</span>
+    <p class="muted" style="margin:8px 0 10px">Los usuarios no pueden borrar informes: solo piden. Vos aprobás (se borra el informe) o rechazás.</p>
+    ${reqs.length ? `<table class="list"><tr><th>#</th><th>Informe</th><th>Nick</th><th>Motivo</th><th>Contacto</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
+      reqs.map(r => `<tr><td class="muted">${r.rid}</td><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td>
+        <td style="max-width:320px">${esc(r.motivo)}</td><td class="muted">${esc(r.contacto || '-')}</td><td class="muted">${esc(when(r.created))}</td>
+        <td>${r.status === 'pending' ? '<span class="badge warn">Pendiente</span>' : r.status === 'approved' ? '<span class="badge ok">Aprobada</span>' : '<span class="badge bad">Rechazada</span>'}</td>
+        <td>${r.status === 'pending' ? `<button data-req="${r.rid}" data-num="${r.num}" data-act="approve">✅ Aprobar y borrar</button> <button class="ghost" data-req="${r.rid}" data-num="${r.num}" data-act="reject">✖ Rechazar</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table>'
+      : '<p class="muted">No hay solicitudes todavía.</p>'}</div>`;
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
-    const d = await api('/api/results', { headers: { 'X-API-Key': key } });
+    const [d, req] = await Promise.all([
+      api('/api/results', { headers: { 'X-API-Key': key } }),
+      api('/api/admin/requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 }))
+    ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 Clave aceptada.';
     const rows = d.results.slice().reverse();
-    $('adminlist').innerHTML = `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
+    $('adminlist').innerHTML = requestsBlock(req.requests || [], req.pending || 0) +
+      `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
       <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>IP</th><th>Fecha</th><th></th></tr>` +
       rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td class="muted">${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
         <td><button class="danger" data-del="${r.num}">Borrar</button></td></tr>`).join('') + '</table></div>';
     $('adminlist').onclick = async e => {
-      const n = e.target.getAttribute && e.target.getAttribute('data-del');
+      const g = a => e.target.getAttribute && e.target.getAttribute(a);
+      const del = g('data-del'), rid = g('data-req'), act = g('data-act'), num = g('data-num');
       try {
-        if (n && confirm('¿Borrar el reporte #' + n + '?')) { await api('/api/results/' + n, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
+        if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
         else if (e.target.id === 'clearall' && confirm('¿Borrar TODOS los reportes? No se puede deshacer.')) { await api('/api/results', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
+        else if (rid && act) {
+          if (act === 'approve' && !confirm('¿Aprobar y borrar el informe #' + num + '?')) return;
+          await api('/api/admin/requests/' + rid, { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: act }) });
+          loadAdmin();
+        }
       } catch (err) { alert(err.message); }
     };
   } catch (e) { if (id === routeId) { $('keymsg').textContent = e.status === 401 ? '❌ Clave incorrecta.' : '❌ ' + e.message; $('adminlist').innerHTML = ''; } }
 }
 
 route();
+loadVisits(true);
+setInterval(() => loadVisits(false), 25000);
 </script>
 </body>
 </html>
