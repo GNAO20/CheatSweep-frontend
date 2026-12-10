@@ -213,7 +213,11 @@ async function api(path, opts) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 70000);
   try {
-    const r = await fetch(API_URL + path, Object.assign({ signal: ctl.signal }, opts || {}));
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    const key = getKey();
+    if (key) headers['X-API-Key'] = key;  // si sos admin, la API te muestra datos de admin (p. ej. la IP completa)
+    const r = await fetch(API_URL + path, Object.assign({ signal: ctl.signal }, opts, { headers }));
     let body = {};
     try { body = await r.json(); } catch (e) { }
     if (!r.ok) { const err = new Error(body.error || ('Error ' + r.status)); err.status = r.status; throw err; }
@@ -766,7 +770,7 @@ function viewPrivacy() {
         <li>Tu <b>nick</b> de juego.</li>
         <li>El <b>nombre de la PC</b> (si no lo ocultás).</li>
         <li>El <b>servidor</b> detectado y los <b>resultados</b> del escaneo (puntaje y hallazgos).</li>
-        <li>La <b>IP</b> desde la que subís. Se guarda <b>enmascarada</b> (parcialmente oculta) para controlar abusos; no se muestra completa al público.</li>
+        <li>La <b>IP</b> desde la que subís. Se guarda para el control de abusos: los visitantes la ven <b>enmascarada</b> (por ejemplo <code>45.173.193.***</code>), y <b>solo el administrador</b> puede ver la dirección completa, con el único fin de banear a quien usa trampas.</li>
         <li>La fecha y hora del informe.</li>
       </ul>
 
@@ -950,8 +954,9 @@ async function loadAdmin() {
     const rows = d.results.slice().reverse();
     $('adminlist').innerHTML = requestsBlock(req.requests || [], req.pending || 0) +
       `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
-      <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>IP</th><th>Fecha</th><th></th></tr>` +
-      rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td class="muted">${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
+      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.</p>
+      <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
+      rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
         <td><button class="danger" data-del="${r.num}">Borrar</button></td></tr>`).join('') + '</table></div>';
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
