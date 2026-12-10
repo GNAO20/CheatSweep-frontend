@@ -420,6 +420,7 @@ function reportHtml(r, live, offline, player) {
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
       ${playerTable(player)}
+      ${player ? '<div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado de ' + esc(player.nick || 'este jugador') + '</b><div class="bars">' + statusBars(player.clean, player.suspects, player.cheats) + '</div></div>' : ''}
       ${chartHtml}
       <h2>Cheats encontrados (${finds.length})</h2>
       <div class="box">${findingsHtml}</div>
@@ -473,6 +474,7 @@ async function viewPlayer(nick) {
       <h2 style="margin-top:6px">👤 ${esc(p.nick || 'Jugador')}</h2>
       <p class="muted" style="margin-bottom:12px">Perfil del jugador: resumen y todos sus informes, con el servidor donde fue escaneado y la fecha.</p>
       <div class="cards">${cards.map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars">${statusBars(p.clean, p.suspects, p.cheats)}</div></div>
       ${playerTable(p)}`;
   } catch (e) {
     if (id === routeId) $('view').innerHTML = '<p><a class="back" href="#/stats">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b></div>';
@@ -547,6 +549,12 @@ function viewStats() {
     <div class="box"><b style="display:block;margin-bottom:10px">🏆 Top de jugadores</b><p class="muted" style="margin:-4px 0 10px">Ranking por cantidad de escaneos, vigilancias y cheats detectados. Entrá a un jugador para ver su tabla individual.</p><div class="tablewrap" id="statTop"><p class="muted">Cargando...</p></div></div>`;
   loadStats();
 }
+// Barras horizontales del resumen por estado (se usa en Estadísticas y en el perfil de cada jugador)
+function statusBars(clean, suspect, cheats) {
+  const rows = [['Limpios', clean, '#4caf50'], ['Sospechosos', suspect, '#ff9800'], ['Con cheats', cheats, '#f44336']];
+  const mx = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([l, v, c]) => `<div class="brow"><span class="blab">${l}</span><span class="btrack"><span class="bfill" style="width:${(v / mx * 100).toFixed(1)}%;background:${c}"></span></span><span class="bnum">${v}</span></div>`).join('');
+}
 // Tabla del top de jugadores (se muestra en Estadísticas)
 function topRows(top) {
   if (!top || !top.length) return '<p class="muted">Todavía no hay jugadores escaneados.</p>';
@@ -598,9 +606,7 @@ async function loadStats() {
     const serie = fillSeries(d.series, d.days || 30);
     $('chart').innerHTML = lineChart(serie);
     const sum = k => serie.reduce((a, r) => a + (r[k] || 0), 0);
-    const rows = [['Limpios', sum('clean'), '#4caf50'], ['Sospechosos', sum('suspect'), '#ff9800'], ['Con cheats', sum('cheats'), '#f44336']];
-    const mx = Math.max(1, ...rows.map(r => r[1]));
-    $('statbars').innerHTML = rows.map(([l, v, c]) => `<div class="brow"><span class="blab">${l}</span><span class="btrack"><span class="bfill" style="width:${(v / mx * 100).toFixed(1)}%;background:${c}"></span></span><span class="bnum">${v}</span></div>`).join('');
+    $('statbars').innerHTML = statusBars(sum('clean'), sum('suspect'), sum('cheats'));
     $('statTop').innerHTML = topRows(t.top);
   } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; $('statTop').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; } }
 }
