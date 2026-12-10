@@ -63,6 +63,7 @@ table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid 
 .findings-group { margin: 8px 0; }
 .findings-group-title { color: #fff; font-size: 0.95em; margin: 12px 0 6px; padding: 6px 10px; background: #151c27; border-radius: 3px; }
 .finding-item { padding: 10px; border-left: 3px solid transparent; margin: 4px 0; background: #151c27; border-radius: 3px; }
+.sev-group { margin-bottom: 12px; }
 .finding-item.sev-critical, .finding-item.sev-high { border-left-color: #f44336; }
 .finding-item.sev-medium { border-left-color: #ff9800; }
 .finding-item.sev-low { border-left-color: #eab308; }
@@ -230,15 +231,20 @@ async function viewReport(num) {
       </div>
     ` : '';
 
-    // Construir hallazgos agrupados
+    // Construir hallazgos agrupados por severidad (TODOS los hallazgos, no solo el primero de cada nivel)
     const findingsHtml = finds.length ? Object.entries(groups)
       .filter(([_, items]) => items.length)
       .map(([sev, items]) => `
-        <div class="finding-item sev-${esc(sev)}">
-          <div class="finding-title"><span class="sev-${esc(sev)}">${SEV[sev] || sev}</span> — ${esc(items[0].category)}</div>
-          <div class="finding-title" style="margin-top:4px">${esc(items[0].title)}</div>
-          <div class="finding-detail">${esc(items[0].detail)}</div>
-          ${items[0].path ? `<div class="finding-path">📁 ${esc(items[0].path)}</div>` : ''}
+        <div class="sev-group">
+          <div class="finding-title" style="margin:2px 0 6px"><span class="sev-${esc(sev)}">${SEV[sev] || sev}</span> <span class="muted">(${items.length})</span></div>
+          ${items.map(f => `
+            <div class="finding-item sev-${esc(sev)}">
+              <div class="finding-title">${esc(f.category)}</div>
+              <div class="finding-title" style="margin-top:4px;font-weight:500">${esc(f.title)}</div>
+              <div class="finding-detail">${esc(f.detail)}</div>
+              ${f.path ? `<div class="finding-path">📁 ${esc(f.path)}</div>` : ''}
+            </div>
+          `).join('')}
         </div>
       `).join('') : '<p class="muted">No se encontró nada sospechoso.</p>';
 
