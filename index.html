@@ -247,6 +247,7 @@ function route() {
   try { h = decodeURIComponent((location.hash || '#/').slice(1)); } catch (e) { }
   let m;
   if ((m = h.match(/^\/report\/(\d+)$/))) { setNav(''); viewReport(+m[1]); }
+  else if ((m = h.match(/^\/jugador\/(.+)$/))) { setNav(''); viewPlayer(m[1]); }
   else if (h === '/admin') { setNav('nav-admin'); viewAdmin(); }
   else if (h === '/escaneos') { setNav('nav-scans'); viewScans(); }
   else if (h === '/stats') { setNav('nav-stats'); viewStats(); }
@@ -317,7 +318,23 @@ async function loadList() {
 }
 
 // ------------------------------------------------------------------ un reporte (mejorado)
-function reportHtml(r, live, offline) {
+// Tabla individual de un jugador: en qué servidor fue escaneado y cuándo (una fila por informe)
+function playerTable(p) {
+  if (!p || !p.reports || !p.reports.length) return '';
+  return `<h2>Historial de escaneos de ${esc(p.nick || 'este jugador')} (${p.total})</h2>
+      <div class="box"><div class="tablewrap"><table class="list">
+        <tr><th>N°</th><th>Servidor</th><th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+    p.reports.map(r => `<tr>
+        <td><a href="#/report/${r.num}">#${r.num}</a></td>
+        <td>${esc(serverLabel(r.servidor))}</td>
+        <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
+        <td>${badge(r.status)}</td>
+        <td>${r.puntaje}/100</td>
+        <td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' grave' + (r.graves > 1 ? 's' : '') + ')</span>' : ''}</td>
+        <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') +
+    `</table></div></div>`;
+}
+function reportHtml(r, live, offline, player) {
   const num = r.num;
   const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
   const noGame = r.kind === 'scan' && !(r.sesiones || []).length;
@@ -397,11 +414,12 @@ function reportHtml(r, live, offline) {
       <div class="twocol">
         ${kv([['Número de reporte', '#' + r.num], ['Tipo', r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'], ['Nick del jugador', esc(r.nick || '-')],
               ['PC', esc(r.pc || '-')], ['IP del jugador', esc(r.ip || '-')], ['Sistema operativo', esc(r.sistema || '-')],
-              ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/buscar/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
+              ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/jugador/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
         ${kv([['Hora de creación del reporte', esc(when(r.recibido))], ['Última actualización', esc(when(r.actualizado))], ['Inicio del escaneo', esc(r.inicio || '-')],
               ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor))],
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
+      ${playerTable(player)}
       ${chartHtml}
       <h2>Cheats encontrados (${finds.length})</h2>
       <div class="box">${findingsHtml}</div>
@@ -420,7 +438,12 @@ async function viewReport(num) {
     const d = await api('/api/public/report/' + num);
     if (id !== routeId) return;
     cacheReport(d.report);
-    showReport(d.report, { live: isLive(d.report, d.server_time) });
+    let player = null;
+    if (d.report && d.report.nick) {
+      try { player = await api('/api/public/player/' + encodeURIComponent(d.report.nick)); } catch (e) { player = null; }
+    }
+    if (id !== routeId) return;
+    showReport(d.report, { live: isLive(d.report, d.server_time), player: player });
   } catch (e) {
     if (id !== routeId) return;
     const cached = offlineMap()[num];
@@ -431,10 +454,29 @@ async function viewReport(num) {
 
 function showReport(r, opts) {
   const num = r.num;
-  $('view').innerHTML = reportHtml(r, !!opts.live, !!opts.offline);
+  $('view').innerHTML = reportHtml(r, !!opts.live, !!opts.offline, opts.player);
   const refreshBtn = $('refreshBtn');
   if (refreshBtn) refreshBtn.onclick = () => viewReport(num);
   if (opts.live && !opts.offline) timer = setTimeout(() => viewReport(num), 15000);
+}
+
+// ------------------------------------------------------------------ perfil de un jugador (tabla individual)
+async function viewPlayer(nick) {
+  const id = routeId;
+  $('view').innerHTML = '<p><a class="back" href="#/stats">←</a></p><p class="muted">Cargando el perfil de ' + esc(nick) + '...</p>';
+  try {
+    const p = await api('/api/public/player/' + encodeURIComponent(nick));
+    if (id !== routeId) return;
+    const cards = [['Reportes totales', p.total], ['Escaneos', p.scans], ['Vigilancias', p.watches], ['Con cheats', p.cheats], ['Sospechosos', p.suspects], ['Limpios', p.clean]];
+    $('view').innerHTML = `
+      <p><a class="back" href="#/stats">← Estadísticas</a><a class="back" href="#/escaneos">Escaneos</a></p>
+      <h2 style="margin-top:6px">👤 ${esc(p.nick || 'Jugador')}</h2>
+      <p class="muted" style="margin-bottom:12px">Perfil del jugador: resumen y todos sus informes, con el servidor donde fue escaneado y la fecha.</p>
+      <div class="cards">${cards.map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+      ${playerTable(p)}`;
+  } catch (e) {
+    if (id === routeId) $('view').innerHTML = '<p><a class="back" href="#/stats">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b></div>';
+  }
 }
 
 // ------------------------------------------------------------------ lista de escaneos
@@ -501,8 +543,22 @@ function viewStats() {
       </div>
       <div class="chart" id="chart"><p class="muted">Cargando...</p></div>
     </div>
-    <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars" id="statbars"></div></div>`;
+    <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars" id="statbars"></div></div>
+    <div class="box"><b style="display:block;margin-bottom:10px">🏆 Top de jugadores</b><p class="muted" style="margin:-4px 0 10px">Ranking por cantidad de escaneos, vigilancias y cheats detectados. Entrá a un jugador para ver su tabla individual.</p><div class="tablewrap" id="statTop"><p class="muted">Cargando...</p></div></div>`;
   loadStats();
+}
+// Tabla del top de jugadores (se muestra en Estadísticas)
+function topRows(top) {
+  if (!top || !top.length) return '<p class="muted">Todavía no hay jugadores escaneados.</p>';
+  return `<table class="list"><tr><th>#</th><th>Jugador</th><th>Escaneos</th><th>Vigilancias</th><th>Con cheats</th><th>Sospechosos</th><th>Último</th></tr>` +
+    top.map((p, i) => `<tr>
+      <td class="muted">${i + 1}</td>
+      <td><a href="#/jugador/${encodeURIComponent(p.nick || '')}"><b>${esc(p.nick || 'sin nick')}</b></a></td>
+      <td>${p.scans}</td>
+      <td>${p.watches}</td>
+      <td>${p.cheats ? '<span class="badge bad">' + p.cheats + '</span>' : '0'}</td>
+      <td>${p.suspects ? '<span class="badge warn">' + p.suspects + '</span>' : '0'}</td>
+      <td class="muted">${esc(when(p.ultimo))}</td></tr>`).join('') + '</table>';
 }
 // Rellena los dias sin datos (con 0) para que la curva abarque todo el periodo
 function fillSeries(series, days) {
@@ -535,7 +591,7 @@ function lineChart(series) {
 async function loadStats() {
   const id = routeId;
   try {
-    const [s, d] = await Promise.all([api('/api/public/stats'), api('/api/public/stats/daily?days=30')]);
+    const [s, d, t] = await Promise.all([api('/api/public/stats'), api('/api/public/stats/daily?days=30'), api('/api/public/top?limit=20')]);
     if (id !== routeId) return;
     $('statcards').innerHTML = [['Reportes totales', s.total], ['Escaneos', s.scans], ['Vigilancias', s.watches], ['Con cheats', s.cheats], ['Jugadores', s.players]]
       .map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
@@ -545,7 +601,8 @@ async function loadStats() {
     const rows = [['Limpios', sum('clean'), '#4caf50'], ['Sospechosos', sum('suspect'), '#ff9800'], ['Con cheats', sum('cheats'), '#f44336']];
     const mx = Math.max(1, ...rows.map(r => r[1]));
     $('statbars').innerHTML = rows.map(([l, v, c]) => `<div class="brow"><span class="blab">${l}</span><span class="btrack"><span class="bfill" style="width:${(v / mx * 100).toFixed(1)}%;background:${c}"></span></span><span class="bnum">${v}</span></div>`).join('');
-  } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; } }
+    $('statTop').innerHTML = topRows(t.top);
+  } catch (e) { if (id === routeId) { $('chart').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; $('statbars').innerHTML = ''; $('statTop').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; } }
 }
 
 // ------------------------------------------------------------------ como limpiar trucos
