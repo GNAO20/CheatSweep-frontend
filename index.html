@@ -230,6 +230,16 @@ async function api(path, opts) {
 }
 const isLive = (r, serverTime) => r.en_vivo && ((serverTime ? Date.parse(serverTime) : Date.now()) - Date.parse(r.actualizado)) / 1000 <= LIVE_SECONDS;
 const badge = s => { const [txt, cls] = STATUS[s] || ['-', '']; return `<span class="badge ${cls}">${txt}</span>`; };
+// SteamID64 de la cuenta: enlace al perfil de Steam (sirve para permaban/ban). En la lista mostramos
+// la cuenta actual (o la ultima usada) y, si hay mas, un contador.
+const steamLink = sid => `<a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">${esc(sid)}</a>`;
+const steamCell = r => {
+  const s = r.steam || [];
+  if (!s.length) return '<span class="muted">—</span>';
+  const a = s.find(x => x.actual) || s[0];
+  const extra = s.length > 1 ? ' <span class="muted">(+' + (s.length - 1) + ')</span>' : '';
+  return `<span title="${esc(a.persona || a.account || '')}">${steamLink(a.steamid64)}${extra}</span>`;
+};
 
 // ------------------------------------------------------------------ conexion / visitas / modo sin conexion
 function setNet(offline, msg) {
@@ -259,11 +269,11 @@ function cacheReport(r) {
 }
 // Filas de la tabla de informes (se usa en la lista principal y en la de escaneos)
 function reportsRows(d) {
-  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>SteamID64</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
     d.reports.map(r => `<tr>
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
-      <td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
+      <td>${esc(serverLabel(r.servidor))}</td><td>${steamCell(r)}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
       <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
 }
 
@@ -354,10 +364,11 @@ function playerTable(p) {
   if (!p || !p.reports || !p.reports.length) return '';
   return `<h2>Historial de escaneos de ${esc(p.nick || 'este jugador')} (${p.total})</h2>
       <div class="box"><div class="tablewrap"><table class="list">
-        <tr><th>N°</th><th>Servidor</th><th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+        <tr><th>N°</th><th>Servidor</th><th>SteamID64</th><th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
     p.reports.map(r => `<tr>
         <td><a href="#/report/${r.num}">#${r.num}</a></td>
         <td>${esc(serverLabel(r.servidor))}</td>
+        <td>${steamCell(r)}</td>
         <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
         <td>${badge(r.status)}</td>
         <td>${r.puntaje}/100</td>
@@ -417,6 +428,8 @@ function reportHtml(r, live, offline, player) {
 
     const kv = rows => '<table class="kv">' + rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('') + '</table>';
     const ses = (r.sesiones || [])[0] || {};
+    const steamHtml = (r.cuentas_steam || []).map(a => steamLink(a.steamid64) + (a.actual ? ' <span class="badge ok">actual</span>' : '') +
+      ' <span class="muted">' + esc(a.persona || a.account || '') + (a.last_login ? ' · último ingreso: ' + esc(a.last_login) : '') + '</span>').join('<br>');
 
     // Botón de compartir
     const shareUrl = window.location.origin + window.location.pathname + '#/report/' + num;
@@ -448,6 +461,7 @@ function reportHtml(r, live, offline, player) {
               ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/jugador/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
         ${kv([['Hora de creación del reporte', esc(when(r.recibido))], ['Última actualización', esc(when(r.actualizado))], ['Inicio del escaneo', esc(r.inicio || '-')],
               ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor))],
+              ['Cuentas de Steam', steamHtml || '-'],
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
       ${playerTable(player)}
@@ -515,12 +529,13 @@ async function viewPlayer(nick) {
 // ------------------------------------------------------------------ lista de escaneos
 let scans = { q: '', kind: '', status: '', offset: 0 };
 function scansRows(d) {
-  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>IP</th><th>Servidor</th><th>Informe</th><th>Tipo</th><th>Hallazgos</th><th>Tiempo</th><th></th></tr>` +
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>IP</th><th>Servidor</th><th>SteamID64</th><th>Informe</th><th>Tipo</th><th>Hallazgos</th><th>Tiempo</th><th></th></tr>` +
     d.reports.map(r => `<tr>
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/buscar/${encodeURIComponent(r.nick || '')}"><b>${esc(r.nick || 'sin nick')}</b></a>${r.en_vivo ? ' <span class="tag live">EN VIVO</span>' : ''}</td>
       <td class="muted">${esc(r.ip || '-')}</td>
       <td>${esc(serverLabel(r.servidor))}</td>
+      <td>${steamCell(r)}</td>
       <td>${badge(r.status)}</td>
       <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
       <td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' grave' + (r.graves > 1 ? 's' : '') + ')</span>' : ''}</td>
