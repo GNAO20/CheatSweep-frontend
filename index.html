@@ -957,18 +957,35 @@ function scanRequestsBlock(reqs, pending) {
         <td>${r.status === 'pending' ? `<button class="ghost" data-scan="${r.rid}" data-scanact="cancel">✖ Cancelar</button>` : (r.status === 'done' ? `<span class="muted">${r.result_num} hallazgo${r.result_num === 1 ? '' : 's'}</span>` : '<span class="muted">—</span>')}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay pedidos de escaneo todavía.</p>'}</div>`;
 }
+function accessCodesBlock(codes) {
+  const unused = codes.filter(c => c.status === 'unused').length;
+  return `<div class="box tablewrap"><b>🔑 Códigos de acceso</b> <span class="badge ${unused ? 'ok' : 'warn'}">${unused} sin usar</span>
+    <p class="muted" style="margin:8px 0 10px">Generá códigos y pasáselos a los jugadores. Sin un código válido, un nick nuevo <b>no se puede registrar</b> en el programa. Podés atar un código a un nick para que sirva solo para ese.</p>
+    <div class="delbox"><input id="codenick" placeholder="Nick (opcional)" autocomplete="off" style="min-width:170px">
+      <input id="codenote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:170px">
+      <input id="codecount" type="number" min="1" max="50" value="1" style="width:80px">
+      <button id="codegen">🔑 Generar</button><span class="muted" id="codemsg"></span></div>
+    ${codes.length ? `<table class="list"><tr><th>Código</th><th>Nick</th><th>Nota</th><th>Estado</th><th>Registrado por</th><th>Fecha</th><th></th></tr>` +
+      codes.map(c => `<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.nick || '-')}</td><td class="muted">${esc(c.note || '-')}</td>
+        <td>${c.status === 'unused' ? '<span class="badge ok">Sin usar</span>' : c.status === 'used' ? '<span class="badge warn">Usado</span>' : '<span class="badge bad">Revocado</span>'}</td>
+        <td>${esc(c.used_nick || '-')}</td><td class="muted">${esc(when(c.used_at || c.created))}</td>
+        <td>${c.status === 'unused' ? `<button class="ghost" data-code="${esc(c.code)}" data-codeact="revoke">✖ Revocar</button>` : `<button class="ghost" data-code="${esc(c.code)}" data-codeact="release">♻ Liberar</button>`}</td></tr>`).join('') + '</table>'
+      : '<p class="muted">No hay códigos todavía.</p>'}</div>`;
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
-    const [d, req, scan] = await Promise.all([
+    const [d, req, scan, codes] = await Promise.all([
       api('/api/results', { headers: { 'X-API-Key': key } }),
       api('/api/admin/requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/scan-requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 }))
+      api('/api/admin/scan-requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
+      api('/api/admin/codes', { headers: { 'X-API-Key': key } }).catch(() => ({ codes: [] }))
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 Clave aceptada.';
     const rows = d.results.slice().reverse();
-    $('adminlist').innerHTML = scanRequestsBlock(scan.requests || [], scan.pending || 0) +
+    $('adminlist').innerHTML = accessCodesBlock(codes.codes || []) +
+      scanRequestsBlock(scan.requests || [], scan.pending || 0) +
       requestsBlock(req.requests || [], req.pending || 0) +
       `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
       <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.</p>
@@ -979,6 +996,7 @@ async function loadAdmin() {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
       const del = g('data-del'), rid = g('data-req'), act = g('data-act'), num = g('data-num');
       const scan = g('data-scan'), scanact = g('data-scanact');
+      const code = g('data-code'), codeact = g('data-codeact');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
       try {
         if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
@@ -999,6 +1017,17 @@ async function loadAdmin() {
         else if (scan && scanact === 'cancel') {
           if (!confirm('¿Cancelar el pedido de escaneo #' + scan + '?')) return;
           await api('/api/admin/scan-requests/' + scan, { method: 'POST', headers: jh, body: JSON.stringify({ action: 'cancel' }) });
+          loadAdmin();
+        }
+        else if (e.target.id === 'codegen') {
+          const nick = $('codenick').value.trim(), note = $('codenote').value.trim(), count = Number($('codecount').value) || 1;
+          const res = await api('/api/admin/codes', { method: 'POST', headers: jh, body: JSON.stringify({ nick, note, count }) });
+          await loadAdmin();
+          const m = $('codemsg');
+          if (m) m.textContent = '✅ ' + res.count + ' código' + (res.count === 1 ? '' : 's') + ': ' + (res.codes || []).map(c => c.code).join(', ');
+        }
+        else if (code && codeact) {
+          await api('/api/admin/codes/' + encodeURIComponent(code), { method: 'POST', headers: jh, body: JSON.stringify({ action: codeact }) });
           loadAdmin();
         }
       } catch (err) { alert(err.message); }
