@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "updated": "2026-11-29",
+  "comment": "Base de firmas de CheatSweep. Es una lista INICIAL: revisala y ampliala. patterns: texto normal = el nombre contiene eso (sin importar mayusculas, espacios ni simbolos, minimo 5 letras); texto con '=' adelante = palabra completa (ej: '=wurst' coincide con 'Wurst-1.2.jar' pero no con 'bratwurst'). contexts opcionales: process, file, window, prefetch, jar, mcversion, module, driver, registry.",
+
+  "game_processes": {
+    "hl.exe": "Counter-Strike 1.6 / Half-Life",
+    "cstrike.exe": "Counter-Strike 1.6",
+    "hl2.exe": "Counter-Strike: Source",
+    "csgo.exe": "Counter-Strike: Global Offensive",
+    "cs2.exe": "Counter-Strike 2",
+    "javaw.exe": "Minecraft (Java)",
+    "java.exe": "Minecraft (Java)",
+    "minecraft.windows.exe": "Minecraft (Bedrock)"
+  },
+
+  "proxy_dlls": {
+    "opengl32.dll": "medium",
+    "d3d9.dll": "low",
+    "d3d11.dll": "low",
+    "dxgi.dll": "low",
+    "dinput8.dll": "low",
+    "xinput1_3.dll": "low",
+    "winmm.dll": "low",
+    "version.dll": "low",
+    "dsound.dll": "low",
+    "ddraw.dll": "low",
+    "d3d8.dll": "low",
+    "wsock32.dll": "low"
+  },
+
+  "input_senders": ["SendInput", "keybd_event", "mouse_event"],
+  "input_listeners": ["GetAsyncKeyState", "GetKeyState", "RegisterHotKey", "SetWindowsHookEx"],
+  "macro_tools": ["autohotkey"],
+
+  "cheat_strings": [
+    "aimbot", "wallhack", "triggerbot", "norecoil", "no recoil", "nospread", "no spread",
+    "silentaim", "silent aim", "spinbot", "anti-aim", "antiaim", "speedhack",
+    "skinchanger", "skin changer", "radarhack", "radar hack",
+    "chams", "nosmoke", "no smoke", "noflash", "no flash", "autostrafe"
+  ],
+
+  "injector_apis": [
+    "WriteProcessMemory", "ReadProcessMemory", "VirtualAllocEx", "CreateRemoteThread",
+    "NtCreateThreadEx", "LoadLibraryA", "LoadLibraryW", "OpenProcess"
+  ],
+
+  "class_strong": [
+    "killaura", "aimassist", "aimbot", "scaffold", "triggerbot", "autoclicker",
+    "antiknockback", "noknockback", "crystalaura", "autocrystal", "autototem",
+    "nofall", "chestesp", "playeresp", "storageesp", "blockesp", "fastplace", "nuker"
+  ],
+
+  "class_weak": [
+    "reach", "velocity", "esp", "fly", "flight", "speed", "jesus", "spider", "step",
+    "bhop", "xray", "freecam", "fullbright", "nametags", "tracers", "sprint", "timer",
+    "criticals", "hitbox", "noslow", "longjump", "phase", "blink"
+  ],
+
+  "package_prefixes": [
+    {"prefix": "net/ccbluex/liquidbounce", "name": "LiquidBounce"},
+    {"prefix": "meteordevelopment/meteorclient", "name": "Meteor Client"},
+    {"prefix": "net/wurstclient", "name": "Wurst"},
+    {"prefix": "org/bleachhack", "name": "BleachHack"},
+    {"prefix": "com/matt/forgehax", "name": "ForgeHax"},
+    {"prefix": "me/earth/phobos", "name": "Phobos"},
+    {"prefix": "me/ionar/salhack", "name": "SalHack"},
+    {"prefix": "me/zeroeightsix/kami", "name": "KAMI Blue"}
+  ],
+
+  "rules": [
+    {"id": "cheat-engine", "name": "Cheat Engine", "kind": "herramienta", "severity": "high", "patterns": ["cheatengine"]},
+    {"id": "process-hacker", "name": "Process Hacker / System Informer", "kind": "herramienta", "severity": "low", "patterns": ["processhacker", "systeminformer"]},
+    {"id": "extreme-injector", "name": "Extreme Injector", "kind": "inyector", "severity": "high", "patterns": ["extremeinjector"]},
+    {"id": "gh-injector", "name": "GH Injector", "kind": "inyector", "severity": "high", "patterns": ["ghinjector"]},
+    {"id": "xenos", "name": "Xenos (inyector)", "kind": "inyector", "severity": "medium", "patterns": ["xenosinjector", "=xenos", "=xenos64"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "kdmapper", "name": "kdmapper (carga drivers manualmente)", "kind": "inyector", "severity": "high", "patterns": ["kdmapper"]},
+    {"id": "dll-injector", "name": "Inyector de DLL generico", "kind": "inyector", "severity": "medium", "patterns": ["dllinjector", "=injector"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "autoclicker", "name": "Autoclicker", "kind": "macro", "severity": "low", "patterns": ["autoclicker"]},
+    {"id": "bhop-script", "name": "Script de bunnyhop automatico (vHop y similares)", "kind": "script/macro", "severity": "medium", "patterns": ["=vhop", "=bhop", "bunnyhop", "autobhop"], "contexts": ["process", "prefetch", "registry", "file"], "exts": [".exe", ".bat", ".cmd", ".ahk", ".zip", ".rar", ".7z"]},
+    {"id": "bhop-script-window", "name": "Ventana de un script de bunnyhop (vHop)", "kind": "script/macro", "severity": "medium", "patterns": ["=vhop"], "contexts": ["window"]},
+    {"id": "autohotkey", "name": "AutoHotkey (macros)", "kind": "macro", "severity": "info", "patterns": ["autohotkey"], "contexts": ["process", "prefetch", "registry"]},
+
+    {"id": "generic-cheat-words", "name": "Nombre tipico de cheat", "kind": "generico", "severity": "medium",
+     "patterns": ["aimbot", "wallhack", "triggerbot", "spinbot", "antiaim", "norecoil", "nospread", "speedhack", "skinchanger", "silentaim", "esphack"],
+     "exclude": ["aimbotz"]},
+    {"id": "generic-cheat-hack", "name": "Palabra cheat/hack en el nombre", "kind": "generico", "severity": "info",
+     "patterns": ["=cheat", "=cheats", "=hack", "=hacks", "=hacked"], "contexts": ["process", "file", "prefetch", "registry"]},
+    {"id": "vac-bypass", "name": "Bypass de VAC", "kind": "cheat", "severity": "high", "patterns": ["vacbypass"]},
+    {"id": "hwid-spoofer", "name": "HWID spoofer", "kind": "cheat", "severity": "high", "patterns": ["hwidspoofer", "=spoofer"]},
+    {"id": "cheat-sites", "name": "Sitio/foro de cheats", "kind": "sitio", "severity": "low", "patterns": ["unknowncheats", "=mpgh"], "contexts": ["file", "prefetch", "registry"]},
+
+    {"id": "nixware", "name": "Nixware", "kind": "cheat", "severity": "high", "patterns": ["nixware"]},
+    {"id": "neverlose", "name": "Neverlose", "kind": "cheat", "severity": "high", "patterns": ["neverlose"]},
+    {"id": "gamesense", "name": "gamesense / skeet", "kind": "cheat", "severity": "high", "patterns": ["gamesense", "=skeet"]},
+    {"id": "aimware", "name": "Aimware", "kind": "cheat", "severity": "high", "patterns": ["aimware"]},
+    {"id": "onetap", "name": "OneTap", "kind": "cheat", "severity": "high", "patterns": ["=onetap"]},
+    {"id": "fatality", "name": "Fatality", "kind": "cheat", "severity": "high", "patterns": ["fatalitywin", "fatalitycc"]},
+    {"id": "legendware", "name": "Legendware", "kind": "cheat", "severity": "high", "patterns": ["legendware"]},
+    {"id": "ev0lve", "name": "Ev0lve", "kind": "cheat", "severity": "high", "patterns": ["ev0lve"]},
+    {"id": "iniuria", "name": "Iniuria", "kind": "cheat", "severity": "high", "patterns": ["iniuria"]},
+    {"id": "plaguecheat", "name": "PlagueCheat", "kind": "cheat", "severity": "high", "patterns": ["plaguecheat"]},
+    {"id": "interwebz", "name": "Interwebz", "kind": "cheat", "severity": "high", "patterns": ["interwebz"]},
+    {"id": "gladiatorcheatz", "name": "Gladiatorcheatz", "kind": "cheat", "severity": "high", "patterns": ["gladiatorcheatz"]},
+    {"id": "osiris", "name": "Osiris (cheat open source)", "kind": "cheat", "severity": "low", "patterns": ["=osiris"], "contexts": ["process", "file", "prefetch", "module", "registry"]},
+    {"id": "cheating-death", "name": "Cheating-Death (anticheat antiguo de Half-Life/CS; NO es un cheat)", "kind": "anticheat", "severity": "info", "patterns": ["cheatingdeath"]},
+    {"id": "cs16-oxware", "name": "oxWARE (cheat open source de CS 1.6)", "kind": "cheat", "severity": "high", "patterns": ["oxware"]},
+    {"id": "cs16-cheater-dll", "name": "cheater.dll (modulo tipico de cheat; lo usa oxWARE)", "kind": "cheat", "severity": "medium", "patterns": ["=cheater"], "contexts": ["module", "file"], "exts": [".dll", ".exe"]},
+    {"id": "goldsrc-hlhax", "name": "hlhax (cheat para GoldSrc en Linux)", "kind": "cheat", "severity": "high", "patterns": ["hlhax"]},
+    {"id": "goldsrc-hl-cheat", "name": "hl-cheat (cheat para GoldSrc en Linux)", "kind": "cheat", "severity": "medium", "patterns": ["hlcheat"]},
+    {"id": "cs16-kernel-cheat", "name": "CS-1.6-Kernel-Cheat (cheat con driver)", "kind": "cheat", "severity": "high", "patterns": ["cs16kernelcheat"]},
+    {"id": "cs16-ltfx", "name": "LTFX (hack historico de CS 1.6)", "kind": "cheat", "severity": "medium", "patterns": ["=ltfx"]},
+    {"id": "cs16-rage", "name": "RageOGL / RaGe-Xtreme (hacks historicos de CS 1.6)", "kind": "cheat", "severity": "medium", "patterns": ["rageogl", "ragextreme"]},
+
+    {"id": "mc-wurst", "name": "Wurst", "kind": "cliente hackeado", "severity": "high", "patterns": ["wurstclient", "=wurst"]},
+    {"id": "mc-meteor", "name": "Meteor Client", "kind": "cliente hackeado", "severity": "high", "patterns": ["meteorclient"]},
+    {"id": "mc-liquidbounce", "name": "LiquidBounce", "kind": "cliente hackeado", "severity": "high", "patterns": ["liquidbounce"]},
+    {"id": "mc-aristois", "name": "Aristois", "kind": "cliente hackeado", "severity": "high", "patterns": ["aristois"]},
+    {"id": "mc-impact", "name": "Impact", "kind": "cliente hackeado", "severity": "medium", "patterns": ["impactclient", "=impact"], "contexts": ["jar", "mcversion", "file"]},
+    {"id": "mc-future", "name": "Future", "kind": "cliente hackeado", "severity": "medium", "patterns": ["futureclient", "=future"], "contexts": ["jar", "mcversion"]},
+    {"id": "mc-sigma", "name": "Sigma", "kind": "cliente hackeado", "severity": "medium", "patterns": ["=sigma"], "contexts": ["jar", "mcversion"]},
+    {"id": "mc-huzuni", "name": "Huzuni", "kind": "cliente hackeado", "severity": "high", "patterns": ["huzuni"]},
+    {"id": "mc-bleachhack", "name": "BleachHack", "kind": "cliente hackeado", "severity": "high", "patterns": ["bleachhack"]},
+    {"id": "mc-rusherhack", "name": "RusherHack", "kind": "cliente hackeado", "severity": "high", "patterns": ["rusherhack"]},
+    {"id": "mc-salhack", "name": "SalHack", "kind": "cliente hackeado", "severity": "high", "patterns": ["salhack"]},
+    {"id": "mc-forgehax", "name": "ForgeHax", "kind": "cliente hackeado", "severity": "high", "patterns": ["forgehax"]},
+    {"id": "mc-kamiblue", "name": "KAMI Blue", "kind": "cliente hackeado", "severity": "high", "patterns": ["kamiblue"]},
+    {"id": "mc-phobos", "name": "Phobos", "kind": "cliente hackeado", "severity": "medium", "patterns": ["=phobos"], "contexts": ["jar", "mcversion"]},
+    {"id": "mc-novoline", "name": "Novoline", "kind": "cliente hackeado", "severity": "high", "patterns": ["novoline"]},
+    {"id": "mc-astolfo", "name": "Astolfo", "kind": "cliente hackeado", "severity": "medium", "patterns": ["=astolfo"], "contexts": ["jar", "mcversion", "file"]},
+    {"id": "mc-vape", "name": "Vape", "kind": "cliente hackeado", "severity": "high", "patterns": ["vapev4", "vapelite", "=vape"], "contexts": ["jar", "mcversion", "process", "file", "prefetch", "registry"]},
+    {"id": "mc-konas", "name": "Konas", "kind": "cliente hackeado", "severity": "medium", "patterns": ["=konas"], "contexts": ["jar", "mcversion"]},
+    {"id": "mc-seppuku", "name": "Seppuku", "kind": "cliente hackeado", "severity": "high", "patterns": ["seppuku"]},
+    {"id": "mc-weepcraft", "name": "Weepcraft", "kind": "cliente hackeado", "severity": "high", "patterns": ["weepcraft"]},
+    {"id": "mc-ghost-client", "name": "Ghost client", "kind": "cliente hackeado", "severity": "medium", "patterns": ["ghostclient"]},
+    {"id": "mc-hacked-client", "name": "Hacked client", "kind": "cliente hackeado", "severity": "medium", "patterns": ["hackedclient"]},
+    {"id": "mc-xray", "name": "X-Ray (mod o resource pack)", "kind": "ventaja injusta", "severity": "low", "patterns": ["=xray", "xraypack", "xrayresourcepack"], "contexts": ["jar", "mcversion", "file"]},
+    {"id": "mc-baritone", "name": "Baritone (automatizacion)", "kind": "ventaja injusta", "severity": "low", "patterns": ["=baritone"], "contexts": ["jar", "mcversion"]},
+
+    {"id": "drv-iqvw64e", "name": "iqvw64e.sys (Intel; lo usa kdmapper)", "kind": "driver vulnerable", "severity": "high", "patterns": ["=iqvw64e"], "contexts": ["driver", "file"]},
+    {"id": "drv-capcom", "name": "Capcom.sys (driver vulnerable)", "kind": "driver vulnerable", "severity": "high", "patterns": ["=capcom"], "contexts": ["driver"]},
+    {"id": "drv-gdrv", "name": "gdrv.sys (Gigabyte, vulnerable)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["=gdrv"], "contexts": ["driver", "file"]},
+    {"id": "drv-rtcore64", "name": "RTCore64.sys (MSI Afterburner; abusado)", "kind": "driver vulnerable", "severity": "low", "patterns": ["rtcore64"], "contexts": ["driver"]},
+    {"id": "drv-dbutil", "name": "dbutil_2_3.sys (Dell, vulnerable)", "kind": "driver vulnerable", "severity": "low", "patterns": ["dbutil23"], "contexts": ["driver", "file"]},
+    {"id": "drv-winring0", "name": "WinRing0 (abusado)", "kind": "driver vulnerable", "severity": "low", "patterns": ["winring0"], "contexts": ["driver"]},
+    {"id": "drv-kprocesshacker", "name": "KProcessHacker.sys", "kind": "driver", "severity": "low", "patterns": ["kprocesshacker"], "contexts": ["driver"]},
+
+    {"id": "csgo-memesense", "name": "MemeSense", "kind": "cheat", "severity": "high", "patterns": ["memesense"]},
+    {"id": "csgo-spirthack", "name": "Spirthack", "kind": "cheat", "severity": "high", "patterns": ["spirthack"]},
+    {"id": "csgo-royalhack", "name": "RoyalHack", "kind": "cheat", "severity": "high", "patterns": ["royalhack"]},
+
+    {"id": "tool-artmoney", "name": "ArtMoney (editor de memoria)", "kind": "herramienta", "severity": "high", "patterns": ["artmoney"]},
+    {"id": "tool-mhs", "name": "Memory Hacking Software (MHS)", "kind": "herramienta", "severity": "high", "patterns": ["memoryhackings", "memoryhackingsoftware"]},
+    {"id": "tool-tsearch", "name": "TSearch (escaneo de memoria)", "kind": "herramienta", "severity": "medium", "patterns": ["=tsearch"]},
+    {"id": "tool-wpepro", "name": "WPE Pro (editor de paquetes)", "kind": "herramienta", "severity": "medium", "patterns": ["wpepro"]},
+
+    {"id": "site-guidedhacking", "name": "GuidedHacking (foro/curso de cheats)", "kind": "sitio", "severity": "low", "patterns": ["guidedhacking"], "contexts": ["file", "prefetch", "registry"]},
+    {"id": "site-aimjunkies", "name": "AimJunkies (sitio de cheats)", "kind": "sitio", "severity": "low", "patterns": ["aimjunkies"], "contexts": ["file", "prefetch", "registry"]},
+
+    {"id": "mc-nodus", "name": "Nodus", "kind": "cliente hackeado", "severity": "high", "patterns": ["nodusclient"]},
+    {"id": "mc-rise", "name": "Rise Client", "kind": "cliente hackeado", "severity": "high", "patterns": ["riseclient"]},
+    {"id": "mc-tenacity", "name": "Tenacity", "kind": "cliente hackeado", "severity": "high", "patterns": ["tenacityclient"]}
+  ]
+}
