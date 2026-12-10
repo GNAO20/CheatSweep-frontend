@@ -84,6 +84,20 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .sitefoot .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: space-between; padding: 0; }
 .sitefoot .sign { color: #d8dee9; } .sitefoot .sign b { color: #4caf50; }
 .sitefoot .legal { color: #8b96a8; font-size: .82em; }
+.sitefoot .footnav { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 8px; }
+.sitefoot .footnav a { color: #aab4c3; font-size: .88em; } .sitefoot .footnav a:hover { color: #4caf50; }
+/* Aviso de cookies */
+.cookiebar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; max-width: 1000px; margin: 0 auto; background: rgba(15,20,28,.97); border: 1px solid #2e7d32; border-radius: 6px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.cookiebar span { color: #c5cedb; font-size: .88em; flex: 1 1 340px; } .cookiebar a { color: #5aa9e6; }
+.cookiebar button { flex: 0 0 auto; }
+/* Paginas legales (licencia / privacidad / soporte) */
+.legalpage h3 { color: #fff; margin: 16px 0 6px; font-size: 1em; }
+.legalpage p, .legalpage li { line-height: 1.55; }
+.legalpage ul { margin: 8px 0 8px 22px; } .legalpage li { margin: 5px 0; }
+.legalpage .upd { color: #8b96a8; font-size: .85em; margin-bottom: 10px; }
+.legalpage code { background: #0b0e13; border: 1px solid #2c3646; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: .85em; }
+.mailbtn { display: inline-block; background: #2e7d32; color: #fff; padding: 10px 18px; border-radius: 3px; font-weight: 600; margin: 6px 0; }
+.mailbtn:hover { background: #388e3c; text-decoration: none; }
 /* Barra de aviso (sin conexion) */
 .netbar { background: rgba(122,74,0,.92); color: #ffe0b2; text-align: center; padding: 9px 14px; font-size: .88em; border-bottom: 1px solid #7a4a00; }
 .netbar a { color: #fff; text-decoration: underline; }
@@ -126,9 +140,18 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   <span class="credit-top">creado por <b>Akanetendo</b></span>
 </div>
 <div id="netbar" class="netbar" hidden></div>
+<div class="cookiebar" id="cookiebar" hidden>
+  <span>🍪 Usamos almacenamiento propio del navegador (cookies y <code>localStorage</code>) solo para que la web funcione: recordar tu clave de admin, guardar tus informes sin conexión y tu preferencia de cookies. No usamos cookies de publicidad ni te rastreamos. Detalles en la <a href="#/privacidad">Política de privacidad</a>.</span>
+  <button id="cookieok">Aceptar</button>
+</div>
 <div class="wrap" id="view"></div>
 <footer class="sitefoot">
   <div class="wrap">
+    <nav class="footnav">
+      <a href="#/licencia">📄 Acuerdo de licencia</a>
+      <a href="#/privacidad">🔒 Política de privacidad</a>
+      <a href="#/soporte">🛠️ Soporte</a>
+    </nav>
     <span class="sign">🛡️ CheatSweep &middot; creado por <b>Akanetendo</b></span>
     <span class="legal">&copy; 2026-2035 Akanetendo &middot; Todos los derechos reservados &middot; Código, diseño e idea registrados. Prohibida la copia total o parcial.</span>
   </div>
@@ -252,6 +275,9 @@ function route() {
   else if (h === '/escaneos') { setNav('nav-scans'); viewScans(); }
   else if (h === '/stats') { setNav('nav-stats'); viewStats(); }
   else if (h === '/limpiar') { setNav('nav-clean'); viewClean(); }
+  else if (h === '/licencia') { setNav(''); viewLicense(); }
+  else if (h === '/privacidad') { setNav(''); viewPrivacy(); }
+  else if (h === '/soporte') { setNav(''); viewSupport(); }
   else if ((m = h.match(/^\/solicitar(?:\?n=(\d+))?$/))) { setNav('nav-req'); viewRequest(m && m[1] ? +m[1] : 0); }
   else if (h === '/guardados') { setNav(''); viewSaved(); }
   else { setNav('nav-home'); search.q = (m = h.match(/^\/buscar\/(.*)$/)) ? m[1] : ''; search.offset = 0; viewHome(); }
@@ -681,6 +707,137 @@ function viewClean() {
     </div>`;
 }
 
+// ------------------------------------------------------------------ paginas legales (licencia / privacidad / soporte)
+function viewLicense() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">📄 Acuerdo de licencia de uso</h2>
+    <p class="muted" style="margin-bottom:12px">Última actualización: 2026.</p>
+    <div class="box legalpage">
+      <p>Este Acuerdo de licencia regula el uso de <b>CheatSweep</b> (el "Programa") y de esta web (el "Centro de reportes"), creados por <b>Akanetendo</b>. Al descargar, instalar o usar el Programa o la web, aceptás estos términos. Si no estás de acuerdo, no los uses.</p>
+
+      <h3>1) Qué es CheatSweep</h3>
+      <p>CheatSweep es una herramienta de <b>diagnóstico local y solo lectura</b>: revisa en TU PC procesos, módulos cargados, archivos, mods y rastros de ejecución para ayudar a detectar trampas o programas sospechosos. No está pensado para modificar, borrar ni reparar nada por sí solo.</p>
+
+      <h3>2) Licencia que se te otorga</h3>
+      <p>Se te concede una licencia <b>personal, gratuita, no exclusiva e intransferible</b> para usar el Programa en tus equipos, con el único fin de revisar tus propias máquinas y compartir los informes que vos decidas subir.</p>
+
+      <h3>3) Lo que NO podés hacer</h3>
+      <ul>
+        <li>Copiar, revender, alquilar, sublicenciar o redistribuir el Programa o su código como propio.</li>
+        <li>Modificar, descompilar o quitar los avisos de autoría para ocultar su origen.</li>
+        <li>Usarlo para acosar, difamar o perjudicar a otras personas, o para subir informes falsos.</li>
+        <li>Usarlo con fines comerciales o presentarlo como un servicio propio sin autorización escrita del autor.</li>
+      </ul>
+
+      <h3>4) Propiedad intelectual</h3>
+      <p>El código, el nombre, el diseño, la idea y la identidad de CheatSweep pertenecen a <b>Akanetendo</b> y están protegidos. &copy; 2026-2035 Akanetendo. Todos los derechos reservados. Prohibida la copia total o parcial.</p>
+
+      <h3>5) Lo que NO garantizamos</h3>
+      <p>El Programa se ofrece "tal cual". Se esfuerza por ser preciso, pero <b>ningún detector es infalible</b>: puede dar falsos positivos o no detectar algo. Los informes son una ayuda, no una prueba definitiva ni un veredicto legal. Usalo bajo tu propio criterio y riesgo.</p>
+
+      <h3>6) Límite de responsabilidad</h3>
+      <p>En la medida que lo permita la ley, Akanetendo no se hace responsable por daños directos o indirectos derivados del uso o de la imposibilidad de usar el Programa, incluida la pérdida de datos si decidís borrar archivos por tu cuenta.</p>
+
+      <h3>7) Datos e informes subidos</h3>
+      <p>Si activás la subida, el Programa envía el informe (nick, nombre de PC, servidor detectado y hallazgos) a nuestro servidor para que aparezca acá. El tratamiento de esos datos se explica en la <a href="#/privacidad">Política de privacidad</a>.</p>
+
+      <h3>8) Cambios</h3>
+      <p>Este acuerdo puede actualizarse. La versión vigente es siempre la que figura en esta página. El uso continuado después de un cambio implica que lo aceptás.</p>
+
+      <h3>9) Contacto</h3>
+      <p>Dudas sobre la licencia: escribinos a <a href="mailto:cheatsweepsoporte@gmail.com">cheatsweepsoporte@gmail.com</a> o desde la página de <a href="#/soporte">Soporte</a>.</p>
+    </div>`;
+}
+
+function viewPrivacy() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">🔒 Política de privacidad</h2>
+    <p class="muted" style="margin-bottom:12px">Última actualización: 2026.</p>
+    <div class="box legalpage">
+      <p>Esta política explica qué datos usa <b>CheatSweep</b> y su web, para qué, y qué control tenés sobre ellos. La idea es simple: <b>el Programa revisa tu PC localmente y vos decidís qué se sube</b>.</p>
+
+      <h3>1) Qué se queda en tu PC</h3>
+      <p>El análisis se hace <b>localmente</b> y por defecto el Programa no envía nada a internet. No accede a tus contraseñas, correos, fotos ni documentos: se enfoca en procesos, módulos del juego, archivos y rastros relacionados con trampas.</p>
+
+      <h3>2) Qué se sube si activás la subida</h3>
+      <p>Cuando dejás la subida automática (o subís a mano), se envían estos datos para que aparezcan en el Centro de reportes:</p>
+      <ul>
+        <li>Tu <b>nick</b> de juego.</li>
+        <li>El <b>nombre de la PC</b> (si no lo ocultás).</li>
+        <li>El <b>servidor</b> detectado y los <b>resultados</b> del escaneo (puntaje y hallazgos).</li>
+        <li>La <b>IP</b> desde la que subís. Se guarda <b>enmascarada</b> (parcialmente oculta) para controlar abusos; no se muestra completa al público.</li>
+        <li>La fecha y hora del informe.</li>
+      </ul>
+
+      <h3>3) Almacenamiento en tu navegador (cookies y localStorage)</h3>
+      <p>La web guarda datos <b>en tu propio navegador</b>, no en servidores de terceros de publicidad:</p>
+      <ul>
+        <li>La <b>clave de admin</b>, solo si sos administrador y la cargás (queda en este navegador).</li>
+        <li>Los <b>informes guardados sin conexión</b>, para que puedas verlos aunque la web esté caída.</li>
+        <li>Tu <b>preferencia de cookies</b> (que aceptaste este aviso).</li>
+      </ul>
+      <p>No usamos cookies de publicidad, ni de seguimiento entre sitios, ni vendemos tus datos.</p>
+
+      <h3>4) Quiénes tratan los datos</h3>
+      <p>Para funcionar, la web y la API se apoyan en servicios externos:</p>
+      <ul>
+        <li><b>Render</b>: aloja la API que recibe y guarda los informes.</li>
+        <li><b>Neon / Postgres</b>: guarda la base de datos de reportes.</li>
+        <li><b>GitHub Pages</b>: sirve esta web estática.</li>
+      </ul>
+
+      <h3>5) Cuánto tiempo se guardan</h3>
+      <p>Los informes quedan en la base hasta que el administrador los borra o hasta que se cumplen los límites de retención configurados. Podés pedir que se borre un informe desde <a href="#/solicitar">Solicitar borrado</a>.</p>
+
+      <h3>6) Tus derechos</h3>
+      <ul>
+        <li>Podés usar el Programa <b>sin subir nada</b> (modo local).</li>
+        <li>Podés pedir la <b>eliminación</b> de un informe tuyo desde la web.</li>
+        <li>Podés vaciar los datos guardados en tu navegador borrando el almacenamiento del sitio (y la lista en <a href="#/guardados">Informes guardados</a>).</li>
+      </ul>
+
+      <h3>7) Menores y terceros</h3>
+      <p>CheatSweep no está dirigido a menores de 13 años. No subas información de otras personas sin su consentimiento.</p>
+
+      <h3>8) Contacto</h3>
+      <p>Para consultas o pedidos sobre tus datos: <a href="mailto:cheatsweepsoporte@gmail.com">cheatsweepsoporte@gmail.com</a> o la página de <a href="#/soporte">Soporte</a>.</p>
+    </div>`;
+}
+
+function viewSupport() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">🛠️ Soporte</h2>
+    <p class="muted" style="margin-bottom:12px">¿Algo no funciona, tenés una duda o querés reportar un problema? Escribinos.</p>
+    <div class="box legalpage">
+      <h3>📧 Correo de soporte</h3>
+      <p>El canal oficial es el email. Te respondemos lo antes posible.</p>
+      <p><a class="mailbtn" href="mailto:cheatsweepsoporte@gmail.com">✉️ cheatsweepsoporte@gmail.com</a></p>
+
+      <h3>Qué conviene incluir</h3>
+      <ul>
+        <li>Tu <b>nick</b> de juego y, si tenés, el <b>número de informe</b> (#).</li>
+        <li>Qué juego y qué <b>servidor</b> estabas usando.</li>
+        <li>Qué esperabas que pasara y qué pasó en realidad.</li>
+        <li>Una <b>captura de pantalla</b> del error o del mensaje, si se puede.</li>
+      </ul>
+
+      <h3>Preguntas frecuentes</h3>
+      <ul>
+        <li><b>La web dice "servidor: -".</b> Todavía no se detectó el servidor. Entrá a un servidor desde su acceso directo o esperá unos segundos con el juego abierto: CheatSweep lo busca solo.</li>
+        <li><b>Quiero borrar un informe mío.</b> Usá <a href="#/solicitar">Solicitar borrado</a> y un administrador lo revisa.</li>
+        <li><b>No quiero subir nada.</b> El Programa funciona en modo local; desactivá la subida automática en la configuración.</li>
+        <li><b>La API parece dormida o tarda.</b> El servidor gratuito se suspende cuando nadie lo usa; el primer acceso puede tardar hasta un minuto, después anda normal.</li>
+      </ul>
+
+      <h3>Enlaces útiles</h3>
+      <ul>
+        <li><a href="#/limpiar">Cómo limpiar tu PC de trucos</a></li>
+        <li><a href="#/privacidad">Política de privacidad</a></li>
+        <li><a href="#/licencia">Acuerdo de licencia</a></li>
+      </ul>
+    </div>`;
+}
+
 // ------------------------------------------------------------------ solicitar borrado (lo aprueba el admin)
 function viewRequest(num) {
   num = num || 0;
@@ -789,9 +946,19 @@ async function loadAdmin() {
   } catch (e) { if (id === routeId) { $('keymsg').textContent = e.status === 401 ? '❌ Clave incorrecta.' : '❌ ' + e.message; $('adminlist').innerHTML = ''; } }
 }
 
+// ------------------------------------------------------------------ aviso de cookies
+const COOKIE_KEY = 'cheatsweep_cookies_ok';
+function initCookies() {
+  const bar = $('cookiebar'); if (!bar) return;
+  let ok = false; try { ok = localStorage.getItem(COOKIE_KEY) === '1'; } catch (e) { }
+  if (!ok) bar.hidden = false;
+  $('cookieok').onclick = () => { try { localStorage.setItem(COOKIE_KEY, '1'); } catch (e) { } bar.hidden = true; };
+}
+
 route();
 loadVisits(true);
 setInterval(() => loadVisits(false), 25000);
+initCookies();
 </script>
 </body>
 </html>
