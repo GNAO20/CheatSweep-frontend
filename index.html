@@ -6,17 +6,23 @@
 <title>CheatSweep - Centro de reportes</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0e1116; color: #d8dee9; min-height: 100vh; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #d8dee9; min-height: 100vh; position: relative; background: #080b10; }
+/* Fondo: poster CS 1.6 + capa oscura con degradados para que el texto se lea bien */
+body::before { content: ""; position: fixed; inset: 0; z-index: -2; background: #080b10 url('assets/bg.jpg') center center / cover no-repeat; transform: scale(1.06); }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1200px 720px at 50% -8%, rgba(76,175,80,.12), transparent 60%),
+              linear-gradient(180deg, rgba(6,9,13,.66) 0%, rgba(6,9,13,.86) 50%, rgba(6,9,13,.95) 100%); }
 a { color: #5aa9e6; text-decoration: none; } a:hover { text-decoration: underline; }
-.top { background: #141922; border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; }
 .top .logo { font-size: 1.4em; font-weight: 700; color: #4caf50; }
 .top nav a { margin-right: 14px; color: #aab4c3; } .top nav a.on { color: #fff; }
+.credit-top { margin-left: auto; color: #aab4c3; font-size: .9em; } .credit-top b { color: #4caf50; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
 h2 { color: #fff; font-size: 1.15em; margin: 26px 0 10px; }
-.box { background: #121720; border: 1px solid #232b38; border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+.box { background: rgba(18,23,32,.80); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(46,58,76,.7); border-radius: 4px; padding: 16px; margin-bottom: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.35); }
 .apistate { border-left: 4px solid #666; } .apistate.ok { border-left-color: #4caf50; } .apistate.warn { border-left-color: #ff9800; } .apistate.bad { border-left-color: #f44336; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.card { background: #121720; border: 1px solid #232b38; border-radius: 4px; padding: 14px; }
+.card { background: rgba(18,23,32,.80); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(46,58,76,.7); border-radius: 4px; padding: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.35); }
 .card b { display: block; font-size: 1.9em; color: #fff; } .card span { color: #8b96a8; font-size: .85em; text-transform: uppercase; }
 .search { display: flex; flex-wrap: wrap; gap: 8px; }
 .search input[type=text] { flex: 1 1 260px; }
@@ -34,13 +40,13 @@ table.list td { padding: 9px 8px; border-bottom: 1px solid #1a212c; } table.list
 .muted { color: #8b96a8; font-size: .9em; }
 .pager { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; }
 .back { display: inline-block; background: #232b38; padding: 6px 12px; border-radius: 3px; margin-right: 10px; color: #fff; }
-.verdict { padding: 16px; border: 1px solid #232b38; background: #121720; border-left: 5px solid #666; margin-bottom: 18px; }
+.verdict { padding: 16px; border: 1px solid rgba(46,58,76,.7); background: rgba(18,23,32,.80); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-left: 5px solid #666; margin-bottom: 18px; }
 .verdict.ok { border-left-color: #4caf50; } .verdict.warn { border-left-color: #ff9800; } .verdict.bad { border-left-color: #f44336; }
 .verdict h3 { font-size: 1.3em; margin-bottom: 6px; } .verdict.ok h3 { color: #4caf50; } .verdict.warn h3 { color: #ff9800; } .verdict.bad h3 { color: #f44336; }
 .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } @media (max-width: 800px) { .twocol { grid-template-columns: 1fr; } }
 table.kv { width: 100%; border-collapse: collapse; border: 1px solid #232b38; }
-table.kv th { width: 42%; text-align: left; background: #151c27; color: #c5cedb; padding: 11px 12px; border-bottom: 1px solid #0e1116; font-weight: 600; }
-table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid #0e1116; word-break: break-word; }
+table.kv th { width: 42%; text-align: left; background: rgba(21,28,39,.85); color: #c5cedb; padding: 11px 12px; border-bottom: 1px solid #0e1116; font-weight: 600; }
+table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom: 1px solid rgba(14,17,22,.8); word-break: break-word; }
 .sev-critical, .sev-high { color: #f44336; font-weight: 600; } .sev-medium { color: #ff9800; font-weight: 600; } .sev-low { color: #eab308; font-weight: 600; } .sev-info { color: #94a3b8; font-weight: 600; }
 .path { color: #8b96a8; font-family: Consolas, monospace; font-size: .82em; word-break: break-all; }
 .delbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .delbox input { flex: 1 1 240px; }
@@ -61,8 +67,8 @@ table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid 
 .share-btn { background: #232b38; color: #fff; border: 1px solid #2c3646; padding: 6px 12px; border-radius: 3px; cursor: pointer; font-size: 0.85em; }
 .share-btn:hover { background: #2c3646; }
 .findings-group { margin: 8px 0; }
-.findings-group-title { color: #fff; font-size: 0.95em; margin: 12px 0 6px; padding: 6px 10px; background: #151c27; border-radius: 3px; }
-.finding-item { padding: 10px; border-left: 3px solid transparent; margin: 4px 0; background: #151c27; border-radius: 3px; }
+.findings-group-title { color: #fff; font-size: 0.95em; margin: 12px 0 6px; padding: 6px 10px; background: rgba(21,28,39,.85); border-radius: 3px; }
+.finding-item { padding: 10px; border-left: 3px solid transparent; margin: 4px 0; background: rgba(21,28,39,.78); border-radius: 3px; }
 .sev-group { margin-bottom: 12px; }
 .finding-item.sev-critical, .finding-item.sev-high { border-left-color: #f44336; }
 .finding-item.sev-medium { border-left-color: #ff9800; }
@@ -72,14 +78,26 @@ table.kv td { padding: 11px 12px; background: #10151d; border-bottom: 1px solid 
 .finding-detail { color: #8b96a8; font-size: 0.85em; margin-top: 4px; }
 .finding-path { color: #5aa9e6; font-size: 0.8em; font-family: Consolas, monospace; margin-top: 4px; word-break: break-all; }
 .player-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+/* Pie de pagina con la firma del autor */
+.sitefoot { margin-top: 34px; border-top: 2px solid #2e7d32; background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); padding: 16px 20px; }
+.sitefoot .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: space-between; padding: 0; }
+.sitefoot .sign { color: #d8dee9; } .sitefoot .sign b { color: #4caf50; }
+.sitefoot .legal { color: #8b96a8; font-size: .82em; }
 </style>
 </head>
 <body>
 <div class="top">
   <span class="logo">🛡️ CheatSweep</span>
   <nav><a href="#/" id="nav-home">Reportes</a><a href="#/admin" id="nav-admin">Admin</a></nav>
+  <span class="credit-top">creado por <b>Akanetendo</b></span>
 </div>
 <div class="wrap" id="view"></div>
+<footer class="sitefoot">
+  <div class="wrap">
+    <span class="sign">🛡️ CheatSweep &middot; creado por <b>Akanetendo</b></span>
+    <span class="legal">&copy; 2026 Akanetendo &middot; Todos los derechos reservados &middot; Prohibido su uso indebido o sin autorización.</span>
+  </div>
+</footer>
 
 <script>
 const API_URL = 'https://cheatsweep-api.onrender.com';
