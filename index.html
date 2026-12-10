@@ -944,16 +944,16 @@ function requestsBlock(reqs, pending) {
 }
 function scanRequestsBlock(reqs, pending) {
   return `<div class="box tablewrap"><b>🔎 Escaneos en vivo</b> <span class="badge ${pending ? 'warn' : 'ok'}">${pending} pendiente${pending === 1 ? '' : 's'}</span>
-    <p class="muted" style="margin:8px 0 10px">Pedile a un jugador un escaneo AHORA MISMO. Su vigilancia lo levanta al toque, le avisa (sonido + cartel) y escanea sin preguntar: no le da tiempo a limpiar la PC. Sirve por <b>nick</b> o por <b>id de PC</b>.</p>
+    <p class="muted" style="margin:8px 0 10px">Pedile a un jugador un escaneo AHORA MISMO. Su vigilancia lo levanta al toque y le muestra un cartel para <b>aceptar o rechazar</b> (si rechaza, queda como "No pudo"): aceptando, escanea al instante sin darle tiempo a limpiar la PC. Sirve por <b>nick</b> o por <b>id de PC</b>, este registrado el jugador o no.</p>
     <div class="delbox"><input id="scannick" placeholder="Nick del jugador" autocomplete="off" style="min-width:200px">
       <input id="scanpc" placeholder="…o id de PC" autocomplete="off" style="min-width:170px">
       <button id="scanask">🔎 Pedir escaneo</button><span class="muted" id="scanmsg"></span></div>
     <div style="margin:8px 0 10px"><input id="scanmotivo" placeholder="Motivo (opcional: se le muestra al jugador)" autocomplete="off" style="width:min(100%,520px)"></div>
     ${reqs.length ? `<table class="list"><tr><th>#</th><th>Objetivo</th><th>Nick</th><th>PC</th><th>Motivo</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
-      reqs.map(r => `<tr><td class="muted">${r.rid}</td><td>${r.target_kind === 'pc' ? '💻 id de PC' : '👤 nick'} <span class="muted">${esc(r.target)}</span></td>
+      reqs.map(r => `<tr><td class="muted">${r.rid}</td><td>${r.target_kind === 'pc' ? '💻 id de PC' : '👤 nick'} <span class="muted">${esc(r.target_kind === 'nick' && r.nick ? r.nick : r.target)}</span></td>
         <td>${esc(r.nick || '-')}</td><td class="muted">${esc(r.pc || '-')}</td><td style="max-width:280px">${esc(r.motivo || '-')}</td>
         <td class="muted">${esc(when(r.created))}</td>
-        <td>${r.status === 'pending' ? '<span class="badge warn">Pendiente</span>' : r.status === 'done' ? '<span class="badge ok">Hecho</span>' : r.status === 'declined' ? '<span class="badge bad">No pudo</span>' : '<span class="badge bad">Cancelado</span>'}</td>
+        <td>${r.status === 'pending' ? '<span class="badge warn">Pendiente</span>' : r.status === 'done' ? '<span class="badge ok">Hecho</span>' : r.status === 'declined' ? '<span class="badge bad">No pudo</span>' : r.status === 'expired' ? '<span class="badge">Vencido</span>' : '<span class="badge bad">Cancelado</span>'}</td>
         <td>${r.status === 'pending' ? `<button class="ghost" data-scan="${r.rid}" data-scanact="cancel">✖ Cancelar</button>` : (r.status === 'done' ? `<span class="muted">${r.result_num} hallazgo${r.result_num === 1 ? '' : 's'}</span>` : '<span class="muted">—</span>')}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay pedidos de escaneo todavía.</p>'}</div>`;
 }
