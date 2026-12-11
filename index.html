@@ -209,7 +209,7 @@ let search = { q: '', kind: '', status: '', offset: 0 };
 let routeId = 0, timer = null;
 // ¿Sos admin? Con la clave del dueño o con un token de admin alquilado, la API te da más datos (IP
 // completa y SteamID). Se pregunta al cargar y cuando guardás una clave.
-let ADMIN = { admin: false, master: false, name: '' };
+let ADMIN = { admin: false, master: false, name: '', role: '', scope: '', server_id: '', server_name: '', server_estado: '', server_days_left: null, server_expires_at: '', days_left: null, note: '' };
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -255,12 +255,27 @@ async function refreshAdmin() {
   if (!getKey()) { ADMIN = { admin: false, master: false, name: '' }; return ADMIN; }
   try {
     const me = await api('/api/admin/me');
-    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
+    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
+      scope: me.scope || '', server_id: me.server_id || '', server_name: me.server_name || '',
+      server_estado: me.server_estado || '', server_days_left: me.server_days_left,
+      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
   } catch (e) { ADMIN = { admin: false, master: false, name: '' }; }
+  paintAdminNav();
   return ADMIN;
+}
+// El nombre del link "Admin" del menú cambia según quién sos: dueño, admin de servidor o admin global.
+function paintAdminNav() {
+  const a = $('nav-admin'); if (!a) return;
+  if (!ADMIN.admin) { a.textContent = 'Admin 🔒'; return; }
+  if (ADMIN.master) a.textContent = 'Panel (dueño) 👑';
+  else if (ADMIN.role === 'servidor') a.textContent = 'Mi servidor 🖥️';
+  else a.textContent = 'Panel (admin)';
 }
 const isLive = (r, serverTime) => r.en_vivo && ((serverTime ? Date.parse(serverTime) : Date.now()) - Date.parse(r.actualizado)) / 1000 <= LIVE_SECONDS;
 const badge = s => { const [txt, cls] = STATUS[s] || ['-', '']; return `<span class="badge ${cls}">${txt}</span>`; };
+// Estado de un alquiler (servidor o admin): activo | por vencer | vencido | cortado
+const ESTADO = { 'activo': ['✅ Activo', 'ok'], 'por vencer': ['⏳ Por vencer', 'warn'], 'vencido': ['⌛ Vencido', 'bad'], 'cortado': ['⛔ Cortado', 'bad'] };
+const estadoBadge = e => { const [t, c] = ESTADO[e] || [e || '-', '']; return `<span class="badge ${c}">${t}</span>`; };
 // SteamID64 de la cuenta: enlace al perfil de Steam (sirve para permaban/ban). En la lista mostramos
 // la cuenta actual (o la ultima usada) y, si hay mas, un contador.
 const steamLink = sid => `<a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">${esc(sid)}</a>`;
@@ -1057,6 +1072,89 @@ function viewSaved() {
 }
 
 // ------------------------------------------------------------------ admin
+// ------------------------------------------------------- multi-servidor: bloques del dueno y del inquilino
+// Lo que ve un admin DE SERVIDOR arriba de todo: su plan y el aviso de que solo maneja lo suyo.
+function tenantPlanBlock(me) {
+  if (!me || !me.admin || me.master) return '';
+  if ((me.role || '') === 'servidor') {
+    const st = me.server_estado || '';
+    const cls = st === 'activo' ? 'ok' : st === 'por vencer' ? 'warn' : 'bad';
+    const left = me.server_days_left;
+    return `<div class="box" style="border-left:4px solid #2e7d32">
+      <b>🖥️ Tu servidor</b> <span class="badge ${cls}">${esc(me.server_name || 'Servidor')}${left != null ? ' · ' + left + ' día' + (left === 1 ? '' : 's') : ''}</span>
+      <p class="muted" style="margin:8px 0 0">Ves y administrás <b>solo</b> los informes y pedidos de <b>${esc(me.server_name || me.server_id)}</b>. No podés ver ni tocar datos de otros servidores. Los informes de tu servidor no se borran: se <b>ocultan</b> desde tu panel y el registro queda guardado; cada acción delicada avisa al administrador principal.</p></div>`;
+  }
+  return planBox(me);
+}
+// (Solo el dueño) Tablero del alquiler: cuántos servidores/admins hay y cuáles conviene renovar.
+function overviewBlock(ov) {
+  const s = ov.servers || {}, a = ov.admins || {};
+  const counts = pe => ['activo', 'por vencer', 'vencido', 'cortado']
+    .map(k => `<span class="badge ${k === 'activo' ? 'ok' : k === 'por vencer' ? 'warn' : 'bad'}">${k}: ${(pe && pe[k]) || 0}</span>`).join(' ');
+  const lista = (s.lista || []).filter(x => x.estado !== 'activo' || (x.days_left != null && x.days_left <= 30));
+  return `<div class="box"><b>📊 Tablero del alquiler</b> <span class="muted">(avisa dentro de ${ov.soon_days || 7} días)</span>
+    <div class="cards" style="margin:12px 0">
+      <div class="card"><b>${s.total || 0}</b><span>Servidores</span></div>
+      <div class="card"><b>${a.total || 0}</b><span>Admins alquilados</span></div>
+      <div class="card"><b>${ov.reports || 0}</b><span>Informes</span></div>
+      <div class="card"><b>${ov.alerts_unread || 0}</b><span>Alertas sin leer</span></div>
+    </div>
+    <p style="margin:6px 0"><span class="muted">Servidores:</span> ${counts(s.por_estado)}</p>
+    <p style="margin:6px 0"><span class="muted">Admins:</span> ${counts(a.por_estado)}</p>
+    ${lista.length ? `<p class="muted" style="margin:10px 0 6px">Alquileres que conviene renovar:</p><div class="bars">` +
+      lista.slice(0, 8).map(x => {
+        const pct = Math.max(4, Math.min(100, Math.round((x.days_left || 0) / 90 * 100)));
+        const col = x.estado === 'activo' ? '#4caf50' : x.estado === 'por vencer' ? '#ff9800' : '#f44336';
+        return `<div class="brow"><span class="blab">🖥️ ${esc(x.name)}</span><span class="btrack"><span class="bfill" style="width:${pct}%;background:${col}"></span></span><span class="bnum">${x.days_left != null ? x.days_left + 'd' : '-'}</span></div>`;
+      }).join('') + '</div>' : ''}
+    </div>`;
+}
+// (Solo el dueño) Servidores (inquilinos): crear, renovar, cortar, regenerar llave y borrar.
+function serversBlock(servers) {
+  return `<div class="box tablewrap"><b>🖥️ Servidores (alquiler)</b> <span class="badge ${servers.length ? 'ok' : 'warn'}">${servers.length}</span>
+    <p class="muted" style="margin:8px 0 10px">Cada servidor es un inquilino con su propia <b>llave</b> (<code>srv_…</code>). El hoster la pega en el <code>server_key</code> del <code>cheatsweep_config.json</code> de los programas que reparte: así cada informe queda sellado con SU servidor y su admin solo ve lo suyo. La llave se muestra <b>una sola vez</b> y se puede regenerar (la vieja queda inválida al instante).</p>
+    <div class="delbox"><input id="srvname" placeholder="Nombre / comunidad" autocomplete="off" style="min-width:170px">
+      <input id="srvcontact" placeholder="Contacto (opcional)" autocomplete="off" style="min-width:140px">
+      <input id="srvnote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:120px">
+      <input id="srvdays" type="number" min="1" max="3650" value="30" title="Días de alquiler" style="width:80px">
+      <button id="srvgen">➕ Crear servidor</button><span class="muted" id="srvmsg"></span></div>
+    ${servers.length ? `<table class="list"><tr><th>Servidor</th><th>Estado</th><th>Vence</th><th>Informes</th><th>Cheats</th><th>Jugadores</th><th>Admins</th><th>Último</th><th></th></tr>` +
+      servers.map(s => `<tr><td><b>${esc(s.name)}</b><div class="muted" style="font-size:.78em"><code>${esc(s.server_id)}</code></div></td>
+        <td>${estadoBadge(s.estado)}</td>
+        <td class="muted">${s.expires_at ? esc(when(s.expires_at)) + (s.days_left != null ? ' <span class="badge">' + s.days_left + ' d</span>' : '') : '-'}</td>
+        <td>${s.reports || 0}</td><td>${s.cheats ? '<span class="sev-high">' + s.cheats + '</span>' : '0'}</td>
+        <td>${s.players || 0}</td><td>${s.admins || 0}</td>
+        <td class="muted">${s.last ? esc(when(s.last)) : '-'}</td>
+        <td><button class="ghost" data-srv="${esc(s.server_id)}" data-srvact="extend">➕30d</button>
+          <button class="ghost" data-srv="${esc(s.server_id)}" data-srvact="rotate">🔑 Nueva llave</button>
+          ${s.active ? `<button class="ghost" data-srv="${esc(s.server_id)}" data-srvact="revoke">⛔ Cortar</button>` : `<button class="ghost" data-srv="${esc(s.server_id)}" data-srvact="activate">✅ Activar</button>`}
+          <button class="ghost" data-srvrename="${esc(s.server_id)}" data-srvrn="${esc(s.name)}">✏️</button>
+          <button class="danger" data-srvdel="${esc(s.server_id)}">🗑</button></td></tr>`).join('') + '</table>'
+      : '<p class="muted">Todavía no creaste servidores. Creá uno y pasale la llave al hoster.</p>'}</div>`;
+}
+// (Solo el dueño) Alertas anti-curro: acciones delicadas de los admins de servidor.
+function alertsBlock(alerts, unread) {
+  return `<div class="box tablewrap"><b>🚨 Alertas (anti-curro)</b> <span class="badge ${unread ? 'bad' : 'ok'}">${unread} sin leer</span>
+    <p class="muted" style="margin:8px 0 10px">Avisos de acciones delicadas de los admins de servidor (ocultar un informe con cheats, limpiar un servidor de golpe…). Si alguien intenta tapar un hack, <b>lo ves vos</b>.</p>
+    ${alerts.length ? `<p style="margin-bottom:8px"><button class="ghost" id="alertsread">✅ Marcar todas como leídas</button></p>
+      <table class="list"><tr><th>#</th><th>Nivel</th><th>Acción</th><th>Servidor</th><th>Quién</th><th>Detalle</th><th>Fecha</th><th></th></tr>` +
+      alerts.map(a => `<tr style="${a.read ? 'opacity:.55' : ''}"><td class="muted">${a.aid}</td>
+        <td><span class="badge ${a.level === 'warn' ? 'bad' : 'warn'}">${esc(a.level)}</span></td><td>${esc(a.kind)}</td>
+        <td class="muted">${esc(a.server_id || '-')}</td><td>${esc(a.actor || '-')}</td><td style="max-width:280px">${esc(a.detail || '-')}</td>
+        <td class="muted">${esc(when(a.ts))}</td>
+        <td>${a.read ? '<span class="muted">leída</span>' : `<button class="ghost" data-alertread="${a.aid}">✅</button>`} <button class="danger" data-alertdel="${a.aid}">🗑</button></td></tr>`).join('') + '</table>'
+      : '<p class="muted">Sin alertas. Todo tranquilo.</p>'}</div>`;
+}
+// (Solo el dueño) Registro de auditoría encadenado por hash.
+function auditBlock(rows) {
+  return `<div class="box tablewrap"><b>🧾 Auditoría</b> <span class="badge">${rows.length}</span>
+    <p class="muted" style="margin:8px 0 10px">Quién hizo qué y cuándo, en una cadena firmada: si alguien edita un registro, la cadena se rompe y se nota.</p>
+    ${rows.length ? `<table class="list"><tr><th>#</th><th>Fecha</th><th>Quién</th><th>Rol</th><th>Acción</th><th>Servidor</th><th>Objetivo</th><th>Detalle</th></tr>` +
+      rows.map(a => `<tr><td class="muted">${a.lid}</td><td class="muted">${esc(when(a.ts))}</td><td>${esc(a.actor || '-')}</td>
+        <td class="muted">${esc(a.role || '-')}</td><td>${esc(a.action)}</td><td class="muted">${esc(a.server_id || '-')}</td>
+        <td>${esc(a.target || '-')}</td><td class="muted" style="max-width:280px">${esc(a.detail || '-')}</td></tr>`).join('') + '</table>'
+      : '<p class="muted">Sin registros.</p>'}</div>`;
+}
 async function viewAdmin() {
   const id = routeId;
   $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá tu <b>clave de admin</b> (la del dueño) o el <b>token</b> que te dieron si te alquilaron la administración. Se guarda solo en este navegador.</p>
@@ -1136,16 +1234,21 @@ function reviewsBlock(data) {
     ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
       : '<p class="muted">Todavía no revisaste hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
 }
-function adminsBlock(admins) {
+function adminsBlock(admins, servers) {
+  servers = servers || [];
+  const srvOpts = '<option value="">🌐 Global (ve todo)</option>' + servers.map(s => `<option value="${esc(s.server_id)}">${esc(s.name)}</option>`).join('');
   return `<div class="box tablewrap"><b>👑 Administradores (alquiler)</b> <span class="badge ${admins.some(a => a.active && !a.expired) ? 'ok' : 'warn'}">${admins.length}</span>
-    <p class="muted" style="margin:8px 0 10px">Creá un administrador y pasale su <b>token</b>: sirve igual que tu clave de admin hasta que vence (30 días por defecto) o lo revocás. Ideal para <b>alquilar la administración</b> de un servidor. Esta sección solo la ve el dueño.</p>
+    <p class="muted" style="margin:8px 0 10px">Creá un administrador y pasale su <b>token</b> (se muestra una sola vez). Si lo atás a un <b>servidor</b>, ese admin entra a la web y ve <b>solo</b> ese servidor; sin servidor, ve todo (compatibilidad). Vence solo (30 días por defecto) o lo revocás. Ideal para <b>alquilar la administración</b> de un servidor. Esta sección solo la ve el dueño.</p>
     <div class="delbox"><input id="admname" placeholder="Nombre / comunidad" autocomplete="off" style="min-width:170px">
-      <input id="admnote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:150px">
+      <input id="admnote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:130px">
+      <select id="admsrv" title="Servidor que administra">${srvOpts}</select>
       <input id="admdays" type="number" min="1" max="3650" value="30" title="Días" style="width:80px">
       <button id="admgen">👑 Crear admin</button><span class="muted" id="admmsg"></span></div>
-    ${admins.length ? `<table class="list"><tr><th>#</th><th>Nombre</th><th>Nota</th><th>Creado</th><th>Vence</th><th>Restante</th><th>Estado</th><th></th></tr>` +
-      admins.map(a => `<tr><td class="muted">${a.aid}</td><td><b>${esc(a.name)}</b></td><td class="muted">${esc(a.note || '-')}</td>
-        <td class="muted">${esc(when(a.created))}</td><td class="muted">${esc(a.expires_at ? when(a.expires_at) : '-')}</td>
+    ${admins.length ? `<table class="list"><tr><th>#</th><th>Nombre</th><th>Servidor</th><th>Nota</th><th>Vence</th><th>Restante</th><th>Estado</th><th></th></tr>` +
+      admins.map(a => `<tr><td class="muted">${a.aid}</td><td><b>${esc(a.name)}</b></td>
+        <td>${a.server_id ? '🖥️ ' + esc(a.server_name || a.server_id) : '<span class="muted">🌐 Global</span>'}</td>
+        <td class="muted">${esc(a.note || '-')}</td>
+        <td class="muted">${esc(a.expires_at ? when(a.expires_at) : '-')}</td>
         <td>${a.expired ? '<span class="badge bad">vencido</span>' : '<span class="badge ok">' + a.days_left + ' día' + (a.days_left === 1 ? '' : 's') + '</span>'}</td>
         <td>${!a.active ? '<span class="badge bad">Revocado</span>' : (a.expired ? '<span class="badge warn">Vencido</span>' : '<span class="badge ok">Activo</span>')}</td>
         <td>${a.active ? `<button class="ghost" data-adm="${a.aid}" data-admact="revoke">✖ Revocar</button>` : `<button class="ghost" data-adm="${a.aid}" data-admact="activate">✅ Activar</button>`}
@@ -1174,36 +1277,49 @@ async function loadAdmin() {
   try {
     const me = await api('/api/admin/me');
     if (id !== routeId) return;
-    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
+    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
+      scope: me.scope || '', server_id: me.server_id || '', server_name: me.server_name || '',
+      server_estado: me.server_estado || '', server_days_left: me.server_days_left,
+      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
+    paintAdminNav();
     const master = !!me.master;
-    const [d, req, scan, codes, sug, adm, uns, rev] = await Promise.all([
+    const [d, req, scan, codes, sug, adm, srv, ov, al, au, uns, rev] = await Promise.all([
       api('/api/results'),
       api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/codes').catch(() => ({ codes: [] })),
-      api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })),
+      master ? api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })) : Promise.resolve({ suggestions: [], rules: [], pending: 0 }),
       master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
+      master ? api('/api/admin/servers').catch(() => ({ servers: [] })) : Promise.resolve({ servers: [] }),
+      master ? api('/api/admin/overview').catch(() => null) : Promise.resolve(null),
+      master ? api('/api/admin/alerts').catch(() => ({ alerts: [], unread: 0 })) : Promise.resolve({ alerts: [], unread: 0 }),
+      master ? api('/api/admin/audit').catch(() => ({ audit: [] })) : Promise.resolve({ audit: [] }),
       api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] })),
-      api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 }))
+      master ? api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 })) : Promise.resolve({ reviews: [], hacks: 0, fps: 0 })
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
       ('Admin: ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
-    const pb = $('planbox'); if (pb) pb.innerHTML = planBox(me);
+    const pb = $('planbox'); if (pb) pb.innerHTML = tenantPlanBlock(me);
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
-    $('adminlist').innerHTML = (master ? adminsBlock(adm.admins || []) : '') +
-      reviewsBlock(rev) +
+    const servers = srv.servers || [];
+    $('adminlist').innerHTML = (master && ov ? overviewBlock(ov) : '') +
+      (master ? serversBlock(servers) : '') +
+      (master ? adminsBlock(adm.admins || [], servers) : '') +
+      (master && al ? alertsBlock(al.alerts || [], al.unread || 0) : '') +
+      (master ? reviewsBlock(rev) : '') +
       uninstallsBlock(uns.uninstalls || []) +
       accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
-      suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) +
+      (master ? suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) : '') +
       requestsBlock(req.requests || [], req.pending || 0) +
-      `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
-      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.</p>
+      `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
+      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.${master ? '' : ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.'}</p>
       <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>SteamID64</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
       rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${steamCell(r)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
-        <td><button class="danger" data-del="${r.num}">Borrar</button></td></tr>`).join('') + '</table></div>';
+        <td><button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button></td></tr>`).join('') + '</table></div>' +
+      (master && au ? auditBlock(au.audit || []) : '');
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
       const del = g('data-del'), rid = g('data-req'), act = g('data-act'), num = g('data-num');
@@ -1212,10 +1328,12 @@ async function loadAdmin() {
       const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
       const adm = g('data-adm'), admact = g('data-admact'), admdel = g('data-admdel');
       const rvdel = g('data-rvdel');
+      const srv = g('data-srv'), srvact = g('data-srvact'), srvrename = g('data-srvrename'), srvrn = g('data-srvrn'), srvdel = g('data-srvdel');
+      const alertread = g('data-alertread'), alertdel = g('data-alertdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
       try {
-        if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
-        else if (e.target.id === 'clearall' && confirm('¿Borrar TODOS los reportes? No se puede deshacer.')) { await api('/api/results', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
+        if (del && confirm((master ? '¿Borrar' : '¿Ocultar') + ' el reporte #' + del + '?' + (master ? '' : ' (queda guardado, solo se oculta)'))) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
+        else if (e.target.id === 'clearall' && confirm(master ? '¿Borrar TODOS los reportes? No se puede deshacer.' : '¿Ocultar TODOS los informes? No se borran: quedan guardados y solo dejan de verse en tu panel.')) { await api('/api/results', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
         else if (e.target.id === 'clearScanReq' && confirm('¿Borrar TODO el historial de pedidos de escaneo? No se puede deshacer.')) { await api('/api/admin/scan-requests', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
         else if (rid && act) {
           if (act === 'approve' && !confirm('¿Aprobar y borrar el informe #' + num + '?')) return;
@@ -1248,11 +1366,12 @@ async function loadAdmin() {
         }
         else if (e.target.id === 'admgen') {
           const name = $('admname').value.trim(), note = $('admnote').value.trim(), days = Number($('admdays').value) || 30;
+          const server_id = $('admsrv') ? $('admsrv').value : '';
           if (!name) { $('admmsg').textContent = 'Poné un nombre (comunidad).'; return; }
-          const res = await api('/api/admin/admins', { method: 'POST', headers: jh, body: JSON.stringify({ name, note, days }) });
+          const res = await api('/api/admin/admins', { method: 'POST', headers: jh, body: JSON.stringify({ name, note, days, server_id }) });
           await loadAdmin();
           const m = $('admmsg');
-          if (m) m.innerHTML = '✅ Admin <b>' + esc(res.admin && res.admin.name || name) + '</b> creado (' + days + ' días). Token (guardalo, no se vuelve a mostrar):<br><code style="user-select:all">' + esc(res.token || '') + '</code>';
+          if (m) m.innerHTML = '✅ Admin <b>' + esc(res.admin && res.admin.name || name) + '</b> creado (' + days + ' días' + (server_id ? ', verá solo ese servidor' : ', verá todo') + '). Token (guardalo, no se vuelve a mostrar):<br><code style="user-select:all">' + esc(res.token || '') + '</code>';
         }
         else if (adm && admact && confirm((admact === 'revoke' ? '¿Revocar' : admact === 'activate' ? '¿Reactivar' : '¿Sumar 30 días a') + ' este admin?')) {
           await api('/api/admin/admins/' + adm, { method: 'POST', headers: jh, body: JSON.stringify({ action: admact }) });
@@ -1260,6 +1379,46 @@ async function loadAdmin() {
         }
         else if (admdel && confirm('¿Borrar este admin? No se puede deshacer.')) {
           await api('/api/admin/admins/' + admdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
+          loadAdmin();
+        }
+        else if (e.target.id === 'srvgen') {
+          const name = $('srvname').value.trim(), contact = $('srvcontact').value.trim(), note = $('srvnote').value.trim(), days = Number($('srvdays').value) || 30;
+          if (!name) { $('srvmsg').textContent = 'Poné un nombre (comunidad).'; return; }
+          const res = await api('/api/admin/servers', { method: 'POST', headers: jh, body: JSON.stringify({ name, contact, note, days }) });
+          await loadAdmin();
+          const m = $('srvmsg');
+          if (m) m.innerHTML = '✅ Servidor <b>' + esc(name) + '</b> creado (' + days + ' días). Pasale esta llave al hoster — va en <code>server_key</code> del <code>cheatsweep_config.json</code>. No se vuelve a mostrar:<br><code style="user-select:all">' + esc(res.key || '') + '</code>';
+        }
+        else if (srv && srvact) {
+          if (srvact === 'rotate') { if (!confirm('¿Generar una llave NUEVA? La llave vieja deja de funcionar al instante.')) return; }
+          else if (srvact === 'revoke' && !confirm('¿Cortar la llave de este servidor? Sus programas no van a poder subir informes.')) return;
+          else if (srvact === 'activate' && !confirm('¿Reactivar este servidor?')) return;
+          else if (srvact === 'extend' && !confirm('¿Sumar 30 días a este servidor?')) return;
+          const body = srvact === 'extend' ? { action: 'extend', days: 30 } : { action: srvact };
+          const res = await api('/api/admin/servers/' + encodeURIComponent(srv), { method: 'POST', headers: jh, body: JSON.stringify(body) });
+          await loadAdmin();
+          if (srvact === 'rotate' && res && res.key) { const m = $('srvmsg'); if (m) m.innerHTML = '🔑 Llave NUEVA (guardala; la vieja ya no sirve):<br><code style="user-select:all">' + esc(res.key) + '</code>'; }
+        }
+        else if (srvrename) {
+          const nm = prompt('Nuevo nombre del servidor:', srvrn || '');
+          if (nm == null || !nm.trim()) return;
+          await api('/api/admin/servers/' + encodeURIComponent(srvrename), { method: 'POST', headers: jh, body: JSON.stringify({ action: 'rename', name: nm.trim() }) });
+          loadAdmin();
+        }
+        else if (srvdel && confirm('¿Borrar este servidor? Sus informes quedan pero dejan de tener servidor. No se puede deshacer.')) {
+          await api('/api/admin/servers/' + encodeURIComponent(srvdel), { method: 'DELETE', headers: { 'X-API-Key': key } });
+          loadAdmin();
+        }
+        else if (e.target.id === 'alertsread') {
+          await api('/api/admin/alerts/read', { method: 'POST', headers: { 'X-API-Key': key } });
+          loadAdmin();
+        }
+        else if (alertread) {
+          await api('/api/admin/alerts/' + alertread, { method: 'POST', headers: { 'X-API-Key': key } });
+          loadAdmin();
+        }
+        else if (alertdel && confirm('¿Borrar esta alerta?')) {
+          await api('/api/admin/alerts/' + alertdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
           loadAdmin();
         }
         else if (g('data-sugdlall')) {
