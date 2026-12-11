@@ -1035,6 +1035,13 @@ function adminsBlock(admins) {
         <button class="danger" data-admdel="${a.aid}">🗑</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Todavía no creaste administradores.</p>'}</div>`;
 }
+function uninstallsBlock(list) {
+  return `<div class="box tablewrap"><b>📤 Desinstalaciones</b> <span class="badge ${list.length ? 'warn' : 'ok'}">${list.length}</span>
+    <p class="muted" style="margin:8px 0 10px">Jugadores que <b>desinstalaron el programa</b>. Lo avisa el desinstalador de Windows cuando la persona acepta borrar los datos: llega el <b>nick</b> que desinstaló.</p>
+    ${list.length ? `<table class="list"><tr><th>Nick</th><th>PC</th><th>id de PC</th><th>IP</th><th>Fecha</th></tr>` +
+      list.map(u => `<tr><td><b>${esc(u.nick || '-')}</b></td><td>${esc(u.pc || '-')}</td><td class="muted"><code>${esc((u.install_id || '').slice(0, 12))}${u.install_id ? '…' : ''}</code></td><td class="muted">${esc(u.ip || '-')}</td><td class="muted">${esc(when(u.created))}</td></tr>`).join('') + '</table>'
+      : '<p class="muted">Todavía nadie desinstaló el programa.</p>'}</div>`;
+}
 function planBox(me) {
   if (!me || !me.admin || me.master) return '';
   const left = me.days_left;
@@ -1051,13 +1058,14 @@ async function loadAdmin() {
     if (id !== routeId) return;
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
     const master = !!me.master;
-    const [d, req, scan, codes, sug, adm] = await Promise.all([
+    const [d, req, scan, codes, sug, adm, uns] = await Promise.all([
       api('/api/results'),
       api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/codes').catch(() => ({ codes: [] })),
       api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })),
-      master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] })
+      master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
+      api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] }))
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
@@ -1066,6 +1074,7 @@ async function loadAdmin() {
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     $('adminlist').innerHTML = (master ? adminsBlock(adm.admins || []) : '') +
+      uninstallsBlock(uns.uninstalls || []) +
       accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
       suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) +
