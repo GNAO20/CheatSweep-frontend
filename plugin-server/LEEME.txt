@@ -1,0 +1,125 @@
+====================================================================
+ CheatSweep - plugin de servidor (extension para el que alquila admin)
+====================================================================
+
+Este paquete deja que el SERVIDOR le PIDA un escaneo al programa CheatSweep
+que corre en la PC del jugador y, si lo configuras, que EXIJA el "sello de
+escaneo": si el jugador no tiene un escaneo reciente (y limpio), lo echa.
+
+El plugin NO toca la PC del jugador (eso es imposible desde un servidor de
+juego). Solo habla con la API de CheatSweep usando la LLAVE DE SERVIDOR
+(srv_...): la misma que te da el panel. Funciona en cualquier hoster / web
+que alquile servidores de CS 1.6 o CS 2.
+
+--------------------------------------------------------------------
+CONTENIDO DEL PAQUETE
+--------------------------------------------------------------------
+  cs16/cheatsweep.amxx ............. CS 1.6 (AMX Mod X)  - ya compilado
+  cs2/dotnet8/CheatSweep.dll ....... CS 2 (CounterStrikeSharp, .NET 8)
+  cs2/dotnet10/CheatSweep.dll ...... CS 2 (CounterStrikeSharp, .NET 10)
+  cheatsweep_bridge.py ............. puente HTTPS para CS 1.6 (solo si hace falta)
+  LEEME.txt ........................ este archivo
+
+--------------------------------------------------------------------
+1) CS 1.6  (AMX Mod X 1.8.3 o superior, Linux o Windows)
+--------------------------------------------------------------------
+1. Copia  cs16/cheatsweep.amxx  a  cstrike/addons/amxmodx/plugins/
+2. Agrega la linea  cheatsweep.amxx  al final de
+   cstrike/addons/amxmodx/configs/plugins.ini
+3. Arranca el server. Se crea el archivo
+   cstrike/addons/amxmodx/configs/plugins/cheatsweep.cfg . Editalo:
+
+       cs_api_host    "127.0.0.1"        // IP/host de la API (o del puente)
+       cs_api_port    "27888"            // puerto de la API (o del puente)
+       cs_api_base    ""                 // prefijo si tu API vive en un subpath
+       cs_server_key  "srv_tu_llave"     // la llave de ESTE servidor
+       cs_enforce     "0"                // 1 = echa al que no tenga sello
+       cs_max_age     "3600"             // validez del sello (segundos)
+       cs_grace       "45"               // gracia tras entrar antes de revisar
+
+4. Comandos (permiso ADMIN_KICK, flag "k"):
+
+       amx_scan <nick>        pide un escaneo a ese jugador
+       amx_cs_check <nick>    consulta el sello (no echa a nadie)
+       /scan <nick>           igual que amx_scan, por chat
+       /scanme                pedir tu propio escaneo (cualquiera)
+
+ACLARACION IMPORTANTE - HTTPS:
+  Los sockets de AMX Mod X NO hacen HTTPS (no hay TLS en Pawn). Si tu API es
+  https:// (por ejemplo en Render), corre al lado el puente en la MISMA
+  maquina del server:
+
+       python3 cheatsweep_bridge.py --api https://tu-api --port 27888
+
+  y deja  cs_api_host "127.0.0.1"  con  cs_api_port "27888".
+  Si tu API es http:// (la hospedas vos), apunta directo a su IP/puerto.
+
+--------------------------------------------------------------------
+2) CS 2  (CounterStrikeSharp)
+--------------------------------------------------------------------
+1. Elegi la DLL segun tu CounterStrikeSharp:
+       - CSSharp hasta 1.0.365  (usa .NET 8)   -> cs2/dotnet8/CheatSweep.dll
+       - CSSharp 1.0.370 o mas  (usa .NET 10)  -> cs2/dotnet10/CheatSweep.dll
+   Si no estas seguro, proba primero la de dotnet10; si el plugin no carga
+   (mira el log), usa la de dotnet8.
+
+2. Copia la DLL a:
+       game/csgo/addons/counterstrikesharp/plugins/CheatSweep/CheatSweep.dll
+
+3. Arranca el server: se crea
+       addons/counterstrikesharp/configs/plugins/CheatSweep/CheatSweep.json
+   Editalo:
+
+       {
+         "api_url":      "https://tu-api",
+         "server_key":   "srv_tu_llave",
+         "motivo":       "escaneo pedido desde el servidor",
+         "enforce":      false,
+         "max_age":      3600,
+         "grace":        45.0,
+         "kick_message": "CheatSweep: necesitas un escaneo limpio"
+       }
+
+4. Comandos:
+
+       !scan <nick>        pide un escaneo (permiso de kick)
+       !scanme             pedir tu propio escaneo
+       css_scan <nick>     igual, por consola
+       css_cscheck <nick>  consulta el sello (no echa)
+
+En CS 2 NO hace falta el puente: C# hace HTTPS directo.
+
+--------------------------------------------------------------------
+3) COMO SABER QUE FUNCIONA
+--------------------------------------------------------------------
+- CS 1.6: en el log de amxmodx, al arrancar, tiene que aparecer:
+      "[CheatSweep] API <host>:<puerto>. Sello/enforcement: <...>."
+  y al usar  amx_scan <nick>  responde en el chat:
+      "[CheatSweep] Pedido de escaneo para <nick> enviado (id N)."
+- CS 2: en el log del server, al arrancar:
+      "[CheatSweep] Llave OK. Servidor: <nombre>."
+  (si dice "No pude validar la llave...", revisa api_url / server_key)
+- En la web: el pedido aparece en el panel de escaneos de ESE servidor.
+- Prueba directa de la llave (sin jugadores): GET /api/server/ping con el
+  header  X-Server-Key: srv_...  (curl o desde el navegador de la web).
+
+--------------------------------------------------------------------
+4) COMO SE EMPAREJA AL JUGADOR (y sus limites)
+--------------------------------------------------------------------
+El escaneo se asocia al jugador por IP publica + nick dentro de ESE servidor.
+Con NAT / IP compartida puede no encontrarlo: "no encontrado" NO es
+"culpable" -> el plugin lo trata como "falta escanear" y avisa/echa segun
+"enforce", nunca marca trampa por eso. Un informe oculto por el admin del
+servidor NO cuenta como limpio (anti-curro).
+
+--------------------------------------------------------------------
+5) ENDPOINTS QUE USA EL PLUGIN (para el que arme su propia web)
+--------------------------------------------------------------------
+Todos van con el header  X-Server-Key: srv_...  y con  ?fmt=text  devuelven
+texto plano (mas facil de leer en AMX Mod X); sin fmt devuelven JSON:
+
+   GET  /api/server/ping          prueba de la llave
+   POST /api/server/scan          pide un escaneo  {"nick","ip","motivo"}
+   GET  /api/server/scan/<rid>    estado del pedido
+   POST /api/server/check         el sello  {"players":[{"nick","ip"}],"max_age":3600}
+   GET  /api/server/requests      ultimos pedidos de ese servidor
