@@ -202,9 +202,9 @@ const SERVER_NAMES = {
   '45.235.98.41:25565': 'Minecraft Java (PC)',
   '45.235.98.41:19132': 'Minecraft Bedrock (celu/tablet)'
 };
-const serverName = ip => SERVER_NAMES[ip] || '';
-// "Nombre (ip:puerto)" si lo conocemos, o la ip sola si no
-const serverLabel = ip => { const n = serverName(ip); return n ? n + ' (' + ip + ')' : (ip || '-'); };
+// "Nombre (ip:puerto)" si lo conocemos. Primero la lista de la comunidad; si no, el nombre que el
+// propio programa le preguntó al servidor (A2S_INFO, viene en el informe); si no, la ip sola.
+const serverLabel = (ip, nombre) => { const n = SERVER_NAMES[ip] || nombre || ''; return n ? n + ' (' + ip + ')' : (ip || '-'); };
 let search = { q: '', kind: '', status: '', offset: 0 };
 let routeId = 0, timer = null;
 // ¿Sos admin? Con la clave del dueño o con un token de admin alquilado, la API te da más datos (IP
@@ -308,7 +308,7 @@ function reportsRows(d) {
     d.reports.map(r => `<tr>
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
-      <td>${esc(serverLabel(r.servidor))}</td>${steamTd(r)}<td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
+      <td>${esc(serverLabel(r.servidor, r.servidor_nombre))}</td>${steamTd(r)}<td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
       <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
 }
 
@@ -402,7 +402,7 @@ function playerTable(p) {
         <tr><th>N°</th><th>Servidor</th>${steamTh()}<th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
     p.reports.map(r => `<tr>
         <td><a href="#/report/${r.num}">#${r.num}</a></td>
-        <td>${esc(serverLabel(r.servidor))}</td>
+        <td>${esc(serverLabel(r.servidor, r.servidor_nombre))}</td>
         ${steamTd(r)}
         <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
         <td>${badge(r.status)}</td>
@@ -500,7 +500,7 @@ function reportHtml(r, live, offline, player) {
               ['PC', esc(r.pc || '-')], ['IP del jugador', esc(r.ip || '-')], ['Sistema operativo', esc(r.sistema || '-')],
               ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/jugador/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
         ${kv([['Hora de creación del reporte', esc(when(r.recibido))], ['Última actualización', esc(when(r.actualizado))], ['Inicio del escaneo', esc(r.inicio || '-')],
-              ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor))],
+              ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor, ses.servidor_nombre))],
               ...(ADMIN.admin ? [['Cuentas de Steam', steamHtml || '-']] : []),
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
@@ -574,7 +574,7 @@ function scansRows(d) {
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/buscar/${encodeURIComponent(r.nick || '')}"><b>${esc(r.nick || 'sin nick')}</b></a>${r.en_vivo ? ' <span class="tag live">EN VIVO</span>' : ''}</td>
       <td class="muted">${esc(r.ip || '-')}</td>
-      <td>${esc(serverLabel(r.servidor))}</td>
+      <td>${esc(serverLabel(r.servidor, r.servidor_nombre))}</td>
       ${steamTd(r)}
       <td>${badge(r.status)}</td>
       <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
@@ -661,7 +661,7 @@ function serverRows(servers) {
   const celda = (v, cls) => v ? `<span class="badge ${cls}">${v}</span>` : '0';
   return `<table class="list"><tr><th>Servidor</th><th>Reportes</th><th>Escaneos</th><th>Jugadores</th><th>Con cheats</th><th>Sospechosos</th><th>Limpios</th><th>Hallazgos graves</th><th>Último</th></tr>` +
     servers.map(s => `<tr>
-      <td>${s.servidor ? esc(serverLabel(s.servidor)) : '<span class="muted">Sin servidor detectado</span>'}</td>
+      <td>${s.servidor ? esc(serverLabel(s.servidor, s.servidor_nombre)) : '<span class="muted">Sin servidor detectado</span>'}</td>
       <td>${s.total}</td>
       <td>${s.scans}</td>
       <td>${s.players}</td>
@@ -972,7 +972,7 @@ function viewSaved() {
     <p class="muted" style="margin-bottom:12px">Estos informes quedaron guardados en tu navegador cuando los abriste. Podés verlos aunque la web esté caída.</p>
     ${list.length ? `<div class="box"><p style="margin-bottom:10px"><button class="ghost" id="clearoff">🧽 Vaciar lista</button> <span class="muted">${list.length} informe${list.length === 1 ? '' : 's'} guardado${list.length === 1 ? '' : 's'}</span></p>
       <div class="tablewrap"><table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>Estado</th><th>Guardado</th><th></th></tr>
-      ${list.map(r => `<tr><td>#${esc(r.num)}</td><td><b>${esc(r.nick || 'sin nick')}</b></td><td>${esc(serverLabel(r.servidor))}</td><td>${badge(r.status)}</td><td class="muted">${esc(when(r.actualizado))}</td><td><a class="share-btn" href="#/report/${esc(r.num)}">Ver</a></td></tr>`).join('')}
+      ${list.map(r => `<tr><td>#${esc(r.num)}</td><td><b>${esc(r.nick || 'sin nick')}</b></td><td>${esc(serverLabel(r.servidor, r.servidor_nombre))}</td><td>${badge(r.status)}</td><td class="muted">${esc(when(r.actualizado))}</td><td><a class="share-btn" href="#/report/${esc(r.num)}">Ver</a></td></tr>`).join('')}
       </table></div></div>`
       : '<div class="box"><p class="muted">Todavía no hay informes guardados. Abrí algunos informes con conexión y van a quedar acá para verlos sin internet.</p></div>'}`;
   const c = $('clearoff');
