@@ -958,7 +958,7 @@ function viewSaved() {
 async function viewAdmin() {
   const id = routeId;
   $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá tu <b>clave de admin</b> (la del dueño) o el <b>token</b> que te dieron si te alquilaron la administración. Se guarda solo en este navegador.</p>
-    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div></div><div id="adminlist"></div>`;
+    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div></div><div id="planbox"></div><div id="adminlist"></div>`;
   $('savekey').onclick = () => { const v = $('adminkey').value.trim(); if (!v) { $('keymsg').textContent = 'Pegá la clave primero.'; return; } if (!setKey(v)) $('keymsg').textContent = 'Tu navegador no deja guardar la clave (¿modo privado?).'; $('adminkey').value = ''; loadAdmin(); };
   if (getKey()) loadAdmin(); else $('keymsg').textContent = 'Sin clave guardada.';
 }
@@ -1035,6 +1035,15 @@ function adminsBlock(admins) {
         <button class="danger" data-admdel="${a.aid}">🗑</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Todavía no creaste administradores.</p>'}</div>`;
 }
+function planBox(me) {
+  if (!me || !me.admin || me.master) return '';
+  const left = me.days_left;
+  const cls = (left == null || left <= 0) ? 'bad' : (left <= 5 ? 'warn' : 'ok');
+  const txt = left == null ? 'sin fecha' : (left <= 0 ? 'vencido' : left + ' día' + (left === 1 ? '' : 's') + ' restantes');
+  const exp = me.expires_at ? when(me.expires_at) : '-';
+  return `<div class="box"><b>📅 Tu plan de admin</b> <span class="badge ${cls}">${esc(txt)}</span>
+    <p class="muted" style="margin:6px 0 0">Comunidad: <b>${esc(me.name || 'delegado')}</b>${me.note ? ' · ' + esc(me.note) : ''} · vence: <b>${esc(exp)}</b>${(left != null && left <= 5) ? ' — <b>avisá al dueño para renovar</b>.' : ''}</p></div>`;
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
@@ -1053,6 +1062,7 @@ async function loadAdmin() {
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
       ('Admin: ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
+    const pb = $('planbox'); if (pb) pb.innerHTML = planBox(me);
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     $('adminlist').innerHTML = (master ? adminsBlock(adm.admins || []) : '') +
