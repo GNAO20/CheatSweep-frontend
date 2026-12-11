@@ -1,0 +1,30 @@
+name: keep-alive
+
+# La API vive en Render (plan gratis), que DUERME el servicio si nadie lo usa por ~15 min.
+# El primer pedido despues de dormida puede tardar mas que el timeout de 70 s del frontend
+# (y sale "La API tardo demasiado" / "No pude conectar"). Este workflow le pega a
+# /api/health cada 10 minutos para mantenerla despierta y que la web responda al instante.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # cada 10 minutos (hora UTC)
+  workflow_dispatch:          # tambien se puede ejecutar a mano desde la pestana Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Despertar la API de CheatSweep
+        run: |
+          URL="https://cheatsweep-api.onrender.com/api/health"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 90 "$URL" 2>/dev/null) || code=000
+            echo "intento $i -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "API despierta y respondiendo."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "La API no respondio 200 tras varios intentos."
+          exit 1
