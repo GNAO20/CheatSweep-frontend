@@ -202,6 +202,9 @@ const serverName = ip => SERVER_NAMES[ip] || '';
 const serverLabel = ip => { const n = serverName(ip); return n ? n + ' (' + ip + ')' : (ip || '-'); };
 let search = { q: '', kind: '', status: '', offset: 0 };
 let routeId = 0, timer = null;
+// ¿Sos admin? Con la clave del dueño o con un token de admin alquilado, la API te da más datos (IP
+// completa y SteamID). Se pregunta al cargar y cuando guardás una clave.
+let ADMIN = { admin: false, master: false, name: '' };
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,18 +231,30 @@ async function api(path, opts) {
     throw new Error('No pude conectar con la API. Si estaba dormida, esperá un minuto y recargá.');
   } finally { clearTimeout(t); }
 }
+async function refreshAdmin() {
+  if (!getKey()) { ADMIN = { admin: false, master: false, name: '' }; return ADMIN; }
+  try {
+    const me = await api('/api/admin/me');
+    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
+  } catch (e) { ADMIN = { admin: false, master: false, name: '' }; }
+  return ADMIN;
+}
 const isLive = (r, serverTime) => r.en_vivo && ((serverTime ? Date.parse(serverTime) : Date.now()) - Date.parse(r.actualizado)) / 1000 <= LIVE_SECONDS;
 const badge = s => { const [txt, cls] = STATUS[s] || ['-', '']; return `<span class="badge ${cls}">${txt}</span>`; };
 // SteamID64 de la cuenta: enlace al perfil de Steam (sirve para permaban/ban). En la lista mostramos
 // la cuenta actual (o la ultima usada) y, si hay mas, un contador.
 const steamLink = sid => `<a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">${esc(sid)}</a>`;
 const steamCell = r => {
-  const s = r.steam || [];
+  if (!ADMIN.admin) return '';  // el SteamID es privado: solo lo ve el admin
+  const s = r.steam || r.cuentas_steam || [];  // la lista publica manda "steam"; el panel de admin, "cuentas_steam"
   if (!s.length) return '<span class="muted">—</span>';
-  const a = s.find(x => x.actual) || s[0];
+  const a = s.find(x => x.actual || x.most_recent) || s[0];
   const extra = s.length > 1 ? ' <span class="muted">(+' + (s.length - 1) + ')</span>' : '';
   return `<span title="${esc(a.persona || a.account || '')}">${steamLink(a.steamid64)}${extra}</span>`;
 };
+// La columna SteamID64 solo existe para el admin (el público no la ve)
+const steamTh = () => ADMIN.admin ? '<th>SteamID64</th>' : '';
+const steamTd = r => ADMIN.admin ? '<td>' + steamCell(r) + '</td>' : '';
 
 // ------------------------------------------------------------------ conexion / visitas / modo sin conexion
 function setNet(offline, msg) {
@@ -269,11 +284,11 @@ function cacheReport(r) {
 }
 // Filas de la tabla de informes (se usa en la lista principal y en la de escaneos)
 function reportsRows(d) {
-  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th><th>SteamID64</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>Servidor</th>${steamTh()}<th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
     d.reports.map(r => `<tr>
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/report/${r.num}"><b>${esc(r.nick || 'sin nick')}</b></a> ${r.kind === 'watch' ? '<span class="tag' + (isLive(r, d.server_time) ? ' live">EN VIVO' : '">VIGILANCIA') + '</span>' : ''}</td>
-      <td>${esc(serverLabel(r.servidor))}</td><td>${steamCell(r)}</td><td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
+      <td>${esc(serverLabel(r.servidor))}</td>${steamTd(r)}<td>${badge(r.status)}</td><td>${r.puntaje}/100</td><td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' graves)</span>' : ''}</td>
       <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
 }
 
@@ -364,11 +379,11 @@ function playerTable(p) {
   if (!p || !p.reports || !p.reports.length) return '';
   return `<h2>Historial de escaneos de ${esc(p.nick || 'este jugador')} (${p.total})</h2>
       <div class="box"><div class="tablewrap"><table class="list">
-        <tr><th>N°</th><th>Servidor</th><th>SteamID64</th><th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
+        <tr><th>N°</th><th>Servidor</th>${steamTh()}<th>Tipo</th><th>Estado</th><th>Puntaje</th><th>Hallazgos</th><th>Fecha</th></tr>` +
     p.reports.map(r => `<tr>
         <td><a href="#/report/${r.num}">#${r.num}</a></td>
         <td>${esc(serverLabel(r.servidor))}</td>
-        <td>${steamCell(r)}</td>
+        ${steamTd(r)}
         <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
         <td>${badge(r.status)}</td>
         <td>${r.puntaje}/100</td>
@@ -461,7 +476,7 @@ function reportHtml(r, live, offline, player) {
               ['Total de escaneos', r.total_scans ? `<span class="badge ok">${r.scan_index}</span> / <span class="badge">${r.total_scans}</span> <a href="#/jugador/${encodeURIComponent(r.nick)}">ver todos</a>` : '-']])}
         ${kv([['Hora de creación del reporte', esc(when(r.recibido))], ['Última actualización', esc(when(r.actualizado))], ['Inicio del escaneo', esc(r.inicio || '-')],
               ['Juego', esc((r.juegos || []).join(', ') || ses.juego || '-')], ['Servidor', esc(serverLabel(ses.servidor))],
-              ['Cuentas de Steam', steamHtml || '-'],
+              ...(ADMIN.admin ? [['Cuentas de Steam', steamHtml || '-']] : []),
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
       ${playerTable(player)}
@@ -529,13 +544,13 @@ async function viewPlayer(nick) {
 // ------------------------------------------------------------------ lista de escaneos
 let scans = { q: '', kind: '', status: '', offset: 0 };
 function scansRows(d) {
-  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>IP</th><th>Servidor</th><th>SteamID64</th><th>Informe</th><th>Tipo</th><th>Hallazgos</th><th>Tiempo</th><th></th></tr>` +
+  return `<table class="list"><tr><th>N°</th><th>Nick</th><th>IP</th><th>Servidor</th>${steamTh()}<th>Informe</th><th>Tipo</th><th>Hallazgos</th><th>Tiempo</th><th></th></tr>` +
     d.reports.map(r => `<tr>
       <td><a href="#/report/${r.num}">#${r.num}</a></td>
       <td><a href="#/buscar/${encodeURIComponent(r.nick || '')}"><b>${esc(r.nick || 'sin nick')}</b></a>${r.en_vivo ? ' <span class="tag live">EN VIVO</span>' : ''}</td>
       <td class="muted">${esc(r.ip || '-')}</td>
       <td>${esc(serverLabel(r.servidor))}</td>
-      <td>${steamCell(r)}</td>
+      ${steamTd(r)}
       <td>${badge(r.status)}</td>
       <td class="muted">${r.kind === 'watch' ? 'Vigilancia' : 'Escaneo'}</td>
       <td>${r.hallazgos}${r.graves ? ' <span class="sev-high">(' + r.graves + ' grave' + (r.graves > 1 ? 's' : '') + ')</span>' : ''}</td>
@@ -942,8 +957,8 @@ function viewSaved() {
 // ------------------------------------------------------------------ admin
 async function viewAdmin() {
   const id = routeId;
-  $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá la clave de admin (CHEATSWEEP_API_KEY de Render, <u>no</u> la de subida). Se guarda solo en este navegador.</p>
-    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave de admin" autocomplete="off"><button id="savekey">Guardar clave</button><span class="muted" id="keymsg"></span></div></div><div id="adminlist"></div>`;
+  $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá tu <b>clave de admin</b> (la del dueño) o el <b>token</b> que te dieron si te alquilaron la administración. Se guarda solo en este navegador.</p>
+    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div></div><div id="adminlist"></div>`;
   $('savekey').onclick = () => { const v = $('adminkey').value.trim(); if (!v) { $('keymsg').textContent = 'Pegá la clave primero.'; return; } if (!setKey(v)) $('keymsg').textContent = 'Tu navegador no deja guardar la clave (¿modo privado?).'; $('adminkey').value = ''; loadAdmin(); };
   if (getKey()) loadAdmin(); else $('keymsg').textContent = 'Sin clave guardada.';
 }
@@ -1003,28 +1018,52 @@ function suggestionsBlock(sugg, rules, pending) {
         <button class="danger" data-sugdel="${s.sid}">🗑</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Todavía no hay detecciones nuevas.</p>'}</div>`;
 }
+function adminsBlock(admins) {
+  return `<div class="box tablewrap"><b>👑 Administradores (alquiler)</b> <span class="badge ${admins.some(a => a.active && !a.expired) ? 'ok' : 'warn'}">${admins.length}</span>
+    <p class="muted" style="margin:8px 0 10px">Creá un administrador y pasale su <b>token</b>: sirve igual que tu clave de admin hasta que vence (30 días por defecto) o lo revocás. Ideal para <b>alquilar la administración</b> de un servidor. Esta sección solo la ve el dueño.</p>
+    <div class="delbox"><input id="admname" placeholder="Nombre / comunidad" autocomplete="off" style="min-width:170px">
+      <input id="admnote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:150px">
+      <input id="admdays" type="number" min="1" max="3650" value="30" title="Días" style="width:80px">
+      <button id="admgen">👑 Crear admin</button><span class="muted" id="admmsg"></span></div>
+    ${admins.length ? `<table class="list"><tr><th>#</th><th>Nombre</th><th>Nota</th><th>Creado</th><th>Vence</th><th>Restante</th><th>Estado</th><th></th></tr>` +
+      admins.map(a => `<tr><td class="muted">${a.aid}</td><td><b>${esc(a.name)}</b></td><td class="muted">${esc(a.note || '-')}</td>
+        <td class="muted">${esc(when(a.created))}</td><td class="muted">${esc(a.expires_at ? when(a.expires_at) : '-')}</td>
+        <td>${a.expired ? '<span class="badge bad">vencido</span>' : '<span class="badge ok">' + a.days_left + ' día' + (a.days_left === 1 ? '' : 's') + '</span>'}</td>
+        <td>${!a.active ? '<span class="badge bad">Revocado</span>' : (a.expired ? '<span class="badge warn">Vencido</span>' : '<span class="badge ok">Activo</span>')}</td>
+        <td>${a.active ? `<button class="ghost" data-adm="${a.aid}" data-admact="revoke">✖ Revocar</button>` : `<button class="ghost" data-adm="${a.aid}" data-admact="activate">✅ Activar</button>`}
+        <button class="ghost" data-adm="${a.aid}" data-admact="extend">➕ 30 días</button>
+        <button class="danger" data-admdel="${a.aid}">🗑</button></td></tr>`).join('') + '</table>'
+      : '<p class="muted">Todavía no creaste administradores.</p>'}</div>`;
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
-    const [d, req, scan, codes, sug] = await Promise.all([
-      api('/api/results', { headers: { 'X-API-Key': key } }),
-      api('/api/admin/requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/scan-requests', { headers: { 'X-API-Key': key } }).catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/codes', { headers: { 'X-API-Key': key } }).catch(() => ({ codes: [] })),
-      api('/api/admin/suggestions', { headers: { 'X-API-Key': key } }).catch(() => ({ suggestions: [], rules: [], pending: 0 }))
+    const me = await api('/api/admin/me');
+    if (id !== routeId) return;
+    ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
+    const master = !!me.master;
+    const [d, req, scan, codes, sug, adm] = await Promise.all([
+      api('/api/results'),
+      api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
+      api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
+      api('/api/admin/codes').catch(() => ({ codes: [] })),
+      api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })),
+      master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] })
     ]);
     if (id !== routeId) return;
-    $('keymsg').textContent = '🔓 Clave aceptada.';
+    $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
+      ('Admin: ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
-    $('adminlist').innerHTML = accessCodesBlock(codes.codes || []) +
+    $('adminlist').innerHTML = (master ? adminsBlock(adm.admins || []) : '') +
+      accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
       suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) +
       requestsBlock(req.requests || [], req.pending || 0) +
       `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">🗑️ Borrar TODOS los reportes</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
       <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.</p>
-      <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
-      rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
+      <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>SteamID64</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
+      rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${steamCell(r)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
         <td><button class="danger" data-del="${r.num}">Borrar</button></td></tr>`).join('') + '</table></div>';
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
@@ -1032,6 +1071,7 @@ async function loadAdmin() {
       const scan = g('data-scan'), scanact = g('data-scanact');
       const code = g('data-code'), codeact = g('data-codeact');
       const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
+      const adm = g('data-adm'), admact = g('data-admact'), admdel = g('data-admdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
       try {
         if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
@@ -1063,6 +1103,22 @@ async function loadAdmin() {
         }
         else if (code && codeact) {
           await api('/api/admin/codes/' + encodeURIComponent(code), { method: 'POST', headers: jh, body: JSON.stringify({ action: codeact }) });
+          loadAdmin();
+        }
+        else if (e.target.id === 'admgen') {
+          const name = $('admname').value.trim(), note = $('admnote').value.trim(), days = Number($('admdays').value) || 30;
+          if (!name) { $('admmsg').textContent = 'Poné un nombre (comunidad).'; return; }
+          const res = await api('/api/admin/admins', { method: 'POST', headers: jh, body: JSON.stringify({ name, note, days }) });
+          await loadAdmin();
+          const m = $('admmsg');
+          if (m) m.innerHTML = '✅ Admin <b>' + esc(res.admin && res.admin.name || name) + '</b> creado (' + days + ' días). Token (guardalo, no se vuelve a mostrar):<br><code style="user-select:all">' + esc(res.token || '') + '</code>';
+        }
+        else if (adm && admact && confirm((admact === 'revoke' ? '¿Revocar' : admact === 'activate' ? '¿Reactivar' : '¿Sumar 30 días a') + ' este admin?')) {
+          await api('/api/admin/admins/' + adm, { method: 'POST', headers: jh, body: JSON.stringify({ action: admact }) });
+          loadAdmin();
+        }
+        else if (admdel && confirm('¿Borrar este admin? No se puede deshacer.')) {
+          await api('/api/admin/admins/' + admdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
           loadAdmin();
         }
         else if (g('data-sugdlall')) {
@@ -1102,6 +1158,7 @@ route();
 loadVisits(true);
 setInterval(() => loadVisits(false), 25000);
 initCookies();
+refreshAdmin();
 </script>
 </body>
 </html>
