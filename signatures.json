@@ -37,12 +37,28 @@
     "aimbot", "wallhack", "triggerbot", "norecoil", "no recoil", "nospread", "no spread",
     "silentaim", "silent aim", "spinbot", "anti-aim", "antiaim", "speedhack",
     "skinchanger", "skin changer", "radarhack", "radar hack",
-    "chams", "nosmoke", "no smoke", "noflash", "no flash", "autostrafe"
+    "chams", "nosmoke", "no smoke", "noflash", "no flash", "autostrafe",
+    "autoshoot", "autofire", "rapidfire", "aimassist"
   ],
 
   "injector_apis": [
     "WriteProcessMemory", "ReadProcessMemory", "VirtualAllocEx", "CreateRemoteThread",
     "NtCreateThreadEx", "LoadLibraryA", "LoadLibraryW", "OpenProcess"
+  ],
+
+  "script_api_strings": [
+    "WriteProcessMemory", "ReadProcessMemory", "VirtualAllocEx", "CreateRemoteThread",
+    "OpenProcess", "NtWriteVirtualMemory", "VirtualProtectEx", "SetWindowsHookEx",
+    "GetAsyncKeyState", "keybd_event", "mouse_event", "SendInput", "RegisterHotKey"
+  ],
+
+  "script_cheat_strings": [
+    "aimbot", "wallhack", "triggerbot", "norecoil", "nospread", "silentaim", "aimassist",
+    "bunnyhop", "autobhop", "speedhack", "spinbot", "antiaim", "radarhack", "chams",
+    "noflash", "nosmoke", "autoshoot", "autofire", "rapidfire",
+    "wall hack", "trigger bot", "no recoil", "no spread", "silent aim", "aim assist",
+    "auto bhop", "no flash", "no smoke", "anti-aim", "anti aim", "memory hack",
+    "cheat engine", "injector", "inject dll", "injected dll"
   ],
 
   "class_strong": [
@@ -159,6 +175,34 @@
 
     {"id": "mc-nodus", "name": "Nodus", "kind": "cliente hackeado", "severity": "high", "patterns": ["nodusclient"]},
     {"id": "mc-rise", "name": "Rise Client", "kind": "cliente hackeado", "severity": "high", "patterns": ["riseclient"]},
-    {"id": "mc-tenacity", "name": "Tenacity", "kind": "cliente hackeado", "severity": "high", "patterns": ["tenacityclient"]}
+    {"id": "mc-tenacity", "name": "Tenacity", "kind": "cliente hackeado", "severity": "high", "patterns": ["tenacityclient"]},
+    {"id": "mc-ares", "name": "Ares", "kind": "cliente hackeado", "severity": "high", "patterns": ["aresclient"]},
+    {"id": "mc-kappa", "name": "Kappa", "kind": "cliente hackeado", "severity": "high", "patterns": ["kappaclient"]},
+    {"id": "mc-fdp", "name": "FDP Client", "kind": "cliente hackeado", "severity": "high", "patterns": ["fdpclient"]},
+    {"id": "mc-inertia", "name": "Inertia", "kind": "cliente hackeado", "severity": "high", "patterns": ["inertiaclient"]},
+    {"id": "mc-azura", "name": "Azura", "kind": "cliente hackeado", "severity": "high", "patterns": ["azuraclient"]},
+    {"id": "mc-flux", "name": "Flux", "kind": "cliente hackeado", "severity": "high", "patterns": ["fluxclient"]},
+    {"id": "mc-skilled", "name": "Skilled Client", "kind": "cliente hackeado", "severity": "high", "patterns": ["skilledclient"]},
+
+    {"id": "cs16-ogc", "name": "OGC (cheat clasico de CS 1.6)", "kind": "cheat", "severity": "high", "patterns": ["=ogc", "ogccheat"]},
+    {"id": "cs16-hack-name", "name": "Nombre generico de hack de CS 1.6", "kind": "cheat", "severity": "medium", "patterns": ["cs16hack", "cs16cheat", "cshack16"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll", ".zip", ".rar", ".7z"]},
+    {"id": "css-hack-name", "name": "Nombre generico de hack de CS:Source", "kind": "cheat", "severity": "medium", "patterns": ["csshack", "csscheat", "sourcehack"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll", ".zip", ".rar", ".7z"]},
+    {"id": "csgo-hack-name", "name": "Nombre generico de hack de CS:GO/CS2", "kind": "cheat", "severity": "medium", "patterns": ["csgohack", "csgocheat", "cs2hack", "cs2cheat"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll", ".zip", ".rar", ".7z"]},
+
+    {"id": "csgo-primordial", "name": "Primordial", "kind": "cheat", "severity": "high", "patterns": ["primordial"]},
+    {"id": "csgo-charlatano", "name": "Charlatano", "kind": "cheat", "severity": "high", "patterns": ["charlatano"]},
+    {"id": "csgo-pandora", "name": "Pandora (CS:GO)", "kind": "cheat", "severity": "high", "patterns": ["pandorahv", "pandoracheat"]},
+    {"id": "csgo-legitlook", "name": "LegitLook (CS:GO)", "kind": "cheat", "severity": "high", "patterns": ["legitlook"]},
+    {"id": "csgo-novaxware", "name": "Novaxware", "kind": "cheat", "severity": "high", "patterns": ["novaxware"]},
+    {"id": "csgo-wearedevs", "name": "WeAreDevs (foro de cheats/exploits)", "kind": "sitio", "severity": "low", "patterns": ["wearedevs"], "contexts": ["file", "prefetch", "registry"]},
+
+    {"id": "technique-manualmap", "name": "Manual Mapping (tecnica de inyeccion)", "kind": "inyector", "severity": "medium", "patterns": ["manualmap"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "injector-winject", "name": "Winject (inyector)", "kind": "inyector", "severity": "high", "patterns": ["=winject", "winjector"]},
+    {"id": "injector-dinject", "name": "dInject / Dinjector (inyector)", "kind": "inyector", "severity": "medium", "patterns": ["=dinject", "dinjector"]},
+    {"id": "injector-injectorx", "name": "InjectorX (inyector)", "kind": "inyector", "severity": "medium", "patterns": ["injectorx"]},
+
+    {"id": "tool-tinytask", "name": "TinyTask (grabador de macros)", "kind": "macro", "severity": "low", "patterns": ["tinytask"]},
+    {"id": "tool-macrorecorder", "name": "Grabador de macros", "kind": "macro", "severity": "low", "patterns": ["macrorecorder", "jitrecmacro"]},
+    {"id": "site-elitepvpers", "name": "ElitePvPers (foro de cheats)", "kind": "sitio", "severity": "low", "patterns": ["elitepvpers"], "contexts": ["file", "prefetch", "registry"]}
   ]
 }

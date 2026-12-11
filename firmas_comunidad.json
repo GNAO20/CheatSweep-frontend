@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updated": "2026-12-10",
+  "version": 2,
+  "updated": "2026-12-11",
   "comment": "Firmas de la COMUNIDAD de CheatSweep. Es un archivo APARTE de signatures.json: sumas reglas acá SIN tocar la base principal ni el código. Se carga solo si está junto al programa (o lo baja --update-firmas). Formato: igual que signatures.json. patterns: texto normal = el nombre contiene eso (sin mayúsculas, espacios ni símbolos, mínimo 5 letras); con '=' adelante = palabra completa (ej: '=wurst' coincide con 'Wurst-1.2.jar' pero no con 'bratwurst'). contexts opcionales: process, file, window, prefetch, jar, mcversion, module, driver, registry.",
 
   "rules": [
@@ -8,16 +8,19 @@
     {"id": "com-aimbot-cs16", "name": "Aimbot genérico (CS 1.6)", "kind": "cheat", "severity": "high", "patterns": ["csaimbot", "cs16aimbot"]},
     {"id": "com-wallhack-cs16", "name": "Wallhack genérico (CS 1.6)", "kind": "cheat", "severity": "high", "patterns": ["cswallhack", "wallhackcs"]},
     {"id": "com-hl-cheat", "name": "Half-Life Cheat", "kind": "cheat", "severity": "medium", "patterns": ["hlcheat", "hlhack"]},
-    {"id": "com-sxe-injector", "name": "SXE Injected (cliente anti-cheat)", "kind": "herramienta", "severity": "info", "patterns": ["sxeinjected"]},
+    {"id": "com-sxe-injected", "name": "SXE Injected (cliente anti-cheat)", "kind": "herramienta", "severity": "info", "patterns": ["sxeinjected"]},
     {"id": "com-lithium", "name": "Lithium (cliente hackeado de Minecraft)", "kind": "cliente hackeado", "severity": "high", "patterns": ["lithiumclient"]},
     {"id": "com-impact", "name": "Impact (cliente hackeado de Minecraft)", "kind": "cliente hackeado", "severity": "high", "patterns": ["impactclient"]},
     {"id": "com-kami-blue", "name": "KAMI Blue (Minecraft)", "kind": "cliente hackeado", "severity": "high", "patterns": ["kamiblue"]},
     {"id": "com-astolfo", "name": "Astolfo (Minecraft)", "kind": "cliente hackeado", "severity": "high", "patterns": ["astolfoclient"]},
     {"id": "com-xray-mod", "name": "XRay (mod de Minecraft)", "kind": "mod", "severity": "high", "patterns": ["=xray", "xraymod"], "contexts": ["jar", "file", "mcversion"]},
-    {"id": "com-freecam", "name": "Freecam (mod de Minecraft)", "kind": "mod", "severity": "medium", "patterns": ["freecammod"], "contexts": ["jar", "file", "mcversion"]}
-  ],
+    {"id": "com-freecam", "name": "Freecam (mod de Minecraft)", "kind": "mod", "severity": "medium", "patterns": ["freecammod"], "contexts": ["jar", "file", "mcversion"]},
 
-  "cheat_strings": [
-    "backtrack", "desync", "fakelag", "fake-lag", "raytrace", "hitboxes"
+    {"id": "com-zeypher", "name": "Zeypher (cheat de CS:GO)", "kind": "cheat", "severity": "high", "patterns": ["zeypher"]},
+    {"id": "com-hl-trainer", "name": "Trainer de Half-Life/CS (nombres típicos)", "kind": "cheat", "severity": "medium", "patterns": ["hlcheattrainer", "cstrainer"], "contexts": ["process", "file", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "com-aimware-crack", "name": "Aimware (variantes)", "kind": "cheat", "severity": "high", "patterns": ["aimwareloader", "aimwarev5"]},
+    {"id": "com-tournament-cheats", "name": "Cheats de torneos (Sinusware / Nixware / Invision)", "kind": "cheat", "severity": "high", "patterns": ["sinusware", "nixware", "invision"]},
+    {"id": "com-goldsrc-injector", "name": "Inyector para GoldSrc (hl.exe)", "kind": "inyector", "severity": "high", "patterns": ["goldsrcinjector", "hlinjector", "cs16injector"], "contexts": ["process", "file", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "com-opengl-cheat-dll", "name": "DLL de cheat para el juego (opengl32/d3d9 en carpeta del juego)", "kind": "cheat", "severity": "medium", "patterns": ["hlcheatdll", "cheatdll", "gamehackdll"], "contexts": ["file", "module"], "exts": [".dll"]}
   ]
 }

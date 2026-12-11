@@ -30,6 +30,11 @@ h2 { color: #fff; font-size: 1.15em; margin: 26px 0 10px; }
 input, select { background: #0b0e13; border: 1px solid #2c3646; color: #fff; padding: 9px 10px; border-radius: 3px; font-size: 1em; }
 button, .btn { background: #2e7d32; color: #fff; border: 0; padding: 9px 18px; border-radius: 3px; cursor: pointer; font-size: 1em; }
 button:hover { background: #388e3c; } button.danger { background: #c62828; } button.danger:hover { background: #d32f2f; } button.ghost { background: #232b38; }
+.rv-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rv-actions button { padding: 4px 10px; font-size: .82em; }
+.rv-actions button.rv-hack { background: #2e7d32; }
+.rv-actions button.rv-fp { background: #b45309; }
+.rv-done { color: #4caf50; font-size: .82em; }
 table.list { width: 100%; border-collapse: collapse; }
 table.list th { text-align: left; color: #8b96a8; font-weight: 600; font-size: .85em; text-transform: uppercase; padding: 8px; border-bottom: 1px solid #232b38; }
 table.list td { padding: 9px 8px; border-bottom: 1px solid #1a212c; } table.list tr:hover td { background: #161c26; }
@@ -208,6 +213,7 @@ let ADMIN = { admin: false, master: false, name: '' };
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const baseName = p => String(p || '').replace(/\\/g, '/').split('/').pop() || '';
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '--' : d.toLocaleString(); };
 const getKey = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
 const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } };
@@ -436,6 +442,11 @@ function reportHtml(r, live, offline, player) {
               <div class="finding-title" style="margin-top:4px;font-weight:500">${esc(f.title)}</div>
               <div class="finding-detail">${esc(f.detail)}</div>
               ${f.path ? `<div class="finding-path">📁 ${esc(f.path)}</div>` : ''}
+              ${ADMIN.admin ? `<div class="rv-actions">
+                <span class="muted" style="font-size:.8em">¿Es real?</span>
+                <button class="rv-hack" data-rv="hack" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✅ Es hack</button>
+                <button class="rv-fp" data-rv="fp" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✖ Falso positivo</button>
+              </div>` : ''}
             </div>
           `).join('')}
         </div>
@@ -1018,6 +1029,20 @@ function suggestionsBlock(sugg, rules, pending) {
         <button class="danger" data-sugdel="${s.sid}">🗑</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Todavía no hay detecciones nuevas.</p>'}</div>`;
 }
+function reviewsBlock(data) {
+  const rev = (data && data.reviews) || [];
+  const row = r => `<tr>
+    <td>${r.verdict === 'hack' ? '<span class="badge bad">Hack ✅</span>' : '<span class="badge warn">Falso positivo ✖</span>'}</td>
+    <td>${esc(r.name || '-')}</td><td class="muted">${esc(r.title || '-')}</td>
+    <td class="muted"><code>${esc((r.rule || '').slice(0, 30))}</code></td>
+    <td class="muted">${esc(r.severity || '-')}</td><td class="muted">${esc(r.nick || '-')}</td>
+    <td class="muted">${esc(when(r.created))}</td>
+    <td><button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button></td></tr>`;
+  return `<div class="box tablewrap"><b>🔬 Hallazgos revisados</b> <span class="badge ${(data && (data.hacks || data.fps)) ? 'ok' : 'warn'}">${(data && data.hacks) || 0} hack · ${(data && data.fps) || 0} falso positivo</span>
+    <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman a la base como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos (los .exe lo aplican automáticamente). "Deshacer" borra la decisión.</p>
+    ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
+      : '<p class="muted">Todavía no revisaste hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
+}
 function adminsBlock(admins) {
   return `<div class="box tablewrap"><b>👑 Administradores (alquiler)</b> <span class="badge ${admins.some(a => a.active && !a.expired) ? 'ok' : 'warn'}">${admins.length}</span>
     <p class="muted" style="margin:8px 0 10px">Creá un administrador y pasale su <b>token</b>: sirve igual que tu clave de admin hasta que vence (30 días por defecto) o lo revocás. Ideal para <b>alquilar la administración</b> de un servidor. Esta sección solo la ve el dueño.</p>
@@ -1058,14 +1083,15 @@ async function loadAdmin() {
     if (id !== routeId) return;
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', days_left: me.days_left };
     const master = !!me.master;
-    const [d, req, scan, codes, sug, adm, uns] = await Promise.all([
+    const [d, req, scan, codes, sug, adm, uns, rev] = await Promise.all([
       api('/api/results'),
       api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/codes').catch(() => ({ codes: [] })),
       api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })),
       master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
-      api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] }))
+      api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] })),
+      api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 }))
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
@@ -1074,6 +1100,7 @@ async function loadAdmin() {
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     $('adminlist').innerHTML = (master ? adminsBlock(adm.admins || []) : '') +
+      reviewsBlock(rev) +
       uninstallsBlock(uns.uninstalls || []) +
       accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
@@ -1091,6 +1118,7 @@ async function loadAdmin() {
       const code = g('data-code'), codeact = g('data-codeact');
       const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
       const adm = g('data-adm'), admact = g('data-admact'), admdel = g('data-admdel');
+      const rvdel = g('data-rvdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
       try {
         if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
@@ -1159,6 +1187,11 @@ async function loadAdmin() {
           await api('/api/admin/suggestions/' + sugdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
           loadAdmin();
         }
+        else if (rvdel) {
+          if (!confirm('¿Deshacer esta decisión? El hallazgo vuelve a aparecer en los escaneos.')) return;
+          await api('/api/admin/reviews/' + rvdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
+          loadAdmin();
+        }
       } catch (err) { alert(err.message); }
     };
   } catch (e) { if (id === routeId) { $('keymsg').textContent = e.status === 401 ? '❌ Clave incorrecta.' : '❌ ' + e.message; $('adminlist').innerHTML = ''; } }
@@ -1172,6 +1205,26 @@ function initCookies() {
   if (!ok) bar.hidden = false;
   $('cookieok').onclick = () => { try { localStorage.setItem(COOKIE_KEY, '1'); } catch (e) { } bar.hidden = true; };
 }
+
+// Revisión de hallazgos (solo admin): en cada informe, cada hallazgo se puede ACEPTAR como hack o DESCARTAR
+// como falso positivo. La API guarda la decisión y los .exe la aplican solos en los próximos escaneos.
+$('view').onclick = async e => {
+  const btn = e.target && e.target.closest ? e.target.closest('button[data-rv]') : null;
+  if (!btn) return;
+  const key = getKey();
+  if (!key) { alert('Guardá tu clave de admin (panel) para poder revisar hallazgos.'); return; }
+  const body = { verdict: btn.getAttribute('data-rv'), rule: btn.getAttribute('data-rule') || '',
+    name: btn.getAttribute('data-name') || '', title: btn.getAttribute('data-title') || '',
+    severity: btn.getAttribute('data-sev') || '', category: btn.getAttribute('data-cat') || '',
+    path: btn.getAttribute('data-path') || '', nick: btn.getAttribute('data-nick') || '',
+    report_num: Number(btn.getAttribute('data-num')) || 0 };
+  btn.disabled = true;
+  try {
+    await api('/api/admin/reviews', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const box = btn.closest('.rv-actions');
+    if (box) box.innerHTML = '<span class="rv-done">✅ Guardado: ' + (body.verdict === 'hack' ? 'es un hack (se suma como firma).' : 'falso positivo (se silencia solo).') + '</span>';
+  } catch (err) { btn.disabled = false; alert(err.message); }
+};
 
 route();
 loadVisits(true);
