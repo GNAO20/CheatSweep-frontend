@@ -218,9 +218,13 @@ const when = iso => { const d = new Date(iso); return isNaN(d) ? '--' : d.toLoca
 const getKey = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
 const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } };
 
-async function api(path, opts) {
+// La API vive en Render (plan gratis) y, dormida, puede tardar ~90-100 s en arrancar. Por eso el
+// timeout es amplio y los pedidos se reintentan solos cuando la API todavia no atendio.
+const COLD_STATUS = [502, 503, 504];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function apiOnce(path, opts) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 70000);
+  const t = setTimeout(() => ctl.abort(), 120000);
   try {
     opts = opts || {};
     const headers = Object.assign({}, opts.headers || {});
@@ -229,13 +233,23 @@ async function api(path, opts) {
     const r = await fetch(API_URL + path, Object.assign({ signal: ctl.signal }, opts, { headers }));
     let body = {};
     try { body = await r.json(); } catch (e) { }
-    if (!r.ok) { const err = new Error(body.error || ('Error ' + r.status)); err.status = r.status; throw err; }
+    if (!r.ok) { const err = new Error(body.error || ('Error ' + r.status)); err.status = r.status; err.cold = COLD_STATUS.includes(r.status); throw err; }
     return body;
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('La API tardó demasiado (si recién se despertó, probá de nuevo en un minuto).');
+    if (e.name === 'AbortError') { const err = new Error('La API tardó demasiado (si recién se despertó, probá de nuevo en un minuto).'); err.cold = true; throw err; }
     if (e.status) throw e;
-    throw new Error('No pude conectar con la API. Si estaba dormida, esperá un minuto y recargá.');
+    const err = new Error('No pude conectar con la API. Si estaba dormida, esperá un minuto y recargá.'); err.cold = true; throw err;
   } finally { clearTimeout(t); }
+}
+async function api(path, opts) {
+  const max = 3;
+  for (let i = 0; i < max; i++) {
+    try { return await apiOnce(path, opts); }
+    catch (e) {
+      if (e.cold && i < max - 1) { await sleep(4000); continue; }  // la API se esta despertando: reintento solo
+      throw e;
+    }
+  }
 }
 async function refreshAdmin() {
   if (!getKey()) { ADMIN = { admin: false, master: false, name: '' }; return ADMIN; }
@@ -323,7 +337,7 @@ window.addEventListener('hashchange', route);
 // ------------------------------------------------------------------ inicio: buscador + lista
 function viewHome() {
   $('view').innerHTML = `
-    <div class="box apistate" id="apistate"><span class="muted">Conectando con la API (si estaba dormida puede tardar ~1 min)...</span></div>
+    <div class="box apistate" id="apistate"><span class="muted">Conectando con la API (si estaba dormida puede tardar hasta ~2 min; reintenta solo)...</span></div>
     <div class="cards" id="cards"></div>
     <form class="box search" id="searchform">
       <input type="text" id="q" placeholder="Buscar por nick, servidor, PC o número de reporte" value="${esc(search.q)}">
@@ -505,7 +519,7 @@ function reportHtml(r, live, offline, player) {
 
 async function viewReport(num) {
   const id = routeId;
-  $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar ~1 min)...</p>';
+  $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar hasta ~2 min; reintenta solo)...</p>';
   try {
     const d = await api('/api/public/report/' + num);
     if (id !== routeId) return;
@@ -894,7 +908,7 @@ function viewSupport() {
         <li><b>La web dice "servidor: -".</b> Todavía no se detectó el servidor. Entrá a un servidor desde su acceso directo o esperá unos segundos con el juego abierto: CheatSweep lo busca solo.</li>
         <li><b>Quiero borrar un informe mío.</b> Usá <a href="#/solicitar">Solicitar borrado</a> y un administrador lo revisa.</li>
         <li><b>No quiero subir nada.</b> El Programa funciona en modo local; desactivá la subida automática en la configuración.</li>
-        <li><b>La API parece dormida o tarda.</b> El servidor gratuito se suspende cuando nadie lo usa; el primer acceso puede tardar hasta un minuto, después anda normal.</li>
+        <li><b>La API parece dormida o tarda.</b> El servidor gratuito se suspende cuando nadie lo usa; el primer acceso puede tardar hasta ~2 minutos (la web reintenta sola y después anda normal).</li>
       </ul>
 
       <h3>Enlaces útiles</h3>
