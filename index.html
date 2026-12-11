@@ -312,6 +312,29 @@ function reportsRows(d) {
       <td class="muted">${esc(when(r.actualizado))}</td></tr>`).join('') + '</table>';
 }
 
+// Botonera de admin para limpiar el historial (solo la ve el admin logueado).
+// kind: 'reports' (pestaña Reportes) o 'scans' (pestaña Escaneos).
+function adminClearBar(kind) {
+  if (!ADMIN.admin) return '';
+  const scans = kind === 'scans';
+  return `<div class="box" style="border-left:4px solid #f44336;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <b style="color:#fff">🧹 Zona de admin</b>
+    <button class="danger" id="clearHist">🧹 Limpiar historial${scans ? ' de escaneos' : ' de reportes'}</button>
+    <span class="muted">Borra TODOS los informes y vigilancias de la web. No se puede deshacer.</span>
+    <span id="clearMsg" class="muted"></span></div>`;
+}
+// Conecta el botón de limpiar historial y recarga la vista (reportes y escaneos comparten los informes).
+function wireClearBar(reload) {
+  const b = $('clearHist');
+  if (!b) return;
+  b.onclick = async () => {
+    if (!confirm('¿Borrar TODO el historial (reportes y vigilancias)? No se puede deshacer.')) return;
+    const m = $('clearMsg'); if (m) m.textContent = 'Borrando...';
+    try { await api('/api/results', { method: 'DELETE' }); if (reload) reload(); }
+    catch (e) { if (m) m.textContent = '❌ ' + e.message; }
+  };
+}
+
 // ------------------------------------------------------------------ rutas
 function setNav(active) { document.querySelectorAll('.top nav a').forEach(a => { a.className = (a.id === active) ? 'on' : ''; }); }
 function route() {
@@ -339,6 +362,7 @@ function viewHome() {
   $('view').innerHTML = `
     <div class="box apistate" id="apistate"><span class="muted">Conectando con la API (si estaba dormida puede tardar hasta ~2 min; reintenta solo)...</span></div>
     <div class="cards" id="cards"></div>
+    ${adminClearBar('reports')}
     <form class="box search" id="searchform">
       <input type="text" id="q" placeholder="Buscar por nick, servidor, PC o número de reporte" value="${esc(search.q)}">
       <select id="kind"><option value="">Escaneos y vigilancias</option><option value="scan">Solo escaneos</option><option value="watch">Solo vigilancias</option></select>
@@ -354,7 +378,7 @@ function viewHome() {
     if (location.hash === target || (!q && !location.hash)) { search.q = q; loadList(); }
     else { location.hash = target; }
   };
-  loadStatus(); loadList();
+  loadStatus(); loadList(); wireClearBar(() => { loadStatus(); loadList(); });
 }
 
 async function loadStatus() {
@@ -603,7 +627,15 @@ async function viewPlayer(nick) {
       <p class="muted" style="margin-bottom:12px">Perfil del jugador: resumen y todos sus informes, con el servidor donde fue escaneado y la fecha.</p>
       <div class="cards">${cards.map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
       <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars">${statusBars(p.clean, p.suspects, p.cheats)}</div></div>
+      ${ADMIN.admin ? `<div class="box" style="border-left:4px solid #f44336;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="color:#fff">🧹 Zona de admin</b><button class="danger" id="delProfile">🗑️ Borrar este perfil</button><span class="muted">Borra el jugador, su registro y TODOS sus informes. No se puede deshacer.</span><span id="delMsg" class="muted"></span></div>` : ''}
       ${playerTable(p)}`;
+    const dp = $('delProfile');
+    if (dp) dp.onclick = async () => {
+      if (!confirm('¿Borrar el perfil de ' + (p.nick || nick) + ' y TODOS sus informes? No se puede deshacer.')) return;
+      const m = $('delMsg'); if (m) m.textContent = 'Borrando...';
+      try { await api('/api/admin/players/by-nick/' + encodeURIComponent(p.nick || nick), { method: 'DELETE' }); location.hash = '#/stats'; }
+      catch (e) { if (m) m.textContent = '❌ ' + e.message; }
+    };
   } catch (e) {
     if (id === routeId) $('view').innerHTML = '<p><a class="back" href="#/stats">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b></div>';
   }
@@ -629,6 +661,7 @@ function viewScans() {
   $('view').innerHTML = `
     <h2 style="margin-top:6px">🧾 Lista de escaneos</h2>
     <p class="muted" style="margin-bottom:12px">Todos los informes que subieron los jugadores. Entrá a cualquiera para ver el detalle completo.</p>
+    ${adminClearBar('scans')}
     <form class="box search" id="scanform">
       <input type="text" id="sq" placeholder="Buscar por nick, servidor, PC o número de informe" value="${esc(scans.q)}">
       <select id="ss"><option value="">Todos los estados</option><option value="clean">Limpio</option><option value="suspect">Sospechoso</option><option value="cheats">Cheats encontrados</option></select>
@@ -643,6 +676,7 @@ function viewScans() {
     loadScans();
   };
   loadScans();
+  wireClearBar(loadScans);
 }
 async function loadScans() {
   const id = routeId;
@@ -1047,6 +1081,7 @@ function scanRequestsBlock(reqs, pending) {
       <input id="scanpc" placeholder="…o id de PC" autocomplete="off" style="min-width:170px">
       <button id="scanask">🔎 Pedir escaneo</button><span class="muted" id="scanmsg"></span></div>
     <div style="margin:8px 0 10px"><input id="scanmotivo" placeholder="Motivo (opcional: se le muestra al jugador)" autocomplete="off" style="width:min(100%,520px)"></div>
+    <p style="margin:0 0 10px"><button class="danger" id="clearScanReq">🧹 Limpiar historial de escaneos</button> <span class="muted">Borra todos los pedidos (pendientes y viejos).</span></p>
     ${reqs.length ? `<table class="list"><tr><th>#</th><th>Objetivo</th><th>Nick</th><th>PC</th><th>Motivo</th><th>Pedido por</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
       reqs.map(r => `<tr><td class="muted">${r.rid}</td><td>${r.target_kind === 'pc' ? '💻 id de PC' : '👤 nick'} <span class="muted">${esc(r.target_kind === 'nick' && r.nick ? r.nick : r.target)}</span></td>
         <td>${esc(r.nick || '-')}</td><td class="muted">${esc(r.pc || '-')}</td><td style="max-width:280px">${esc(r.motivo || '-')}</td>
@@ -1181,6 +1216,7 @@ async function loadAdmin() {
       try {
         if (del && confirm('¿Borrar el reporte #' + del + '?')) { await api('/api/results/' + del, { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
         else if (e.target.id === 'clearall' && confirm('¿Borrar TODOS los reportes? No se puede deshacer.')) { await api('/api/results', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
+        else if (e.target.id === 'clearScanReq' && confirm('¿Borrar TODO el historial de pedidos de escaneo? No se puede deshacer.')) { await api('/api/admin/scan-requests', { method: 'DELETE', headers: { 'X-API-Key': key } }); loadAdmin(); }
         else if (rid && act) {
           if (act === 'approve' && !confirm('¿Aprobar y borrar el informe #' + num + '?')) return;
           await api('/api/admin/requests/' + rid, { method: 'POST', headers: jh, body: JSON.stringify({ action: act }) });
@@ -1288,7 +1324,8 @@ route();
 loadVisits(true);
 setInterval(() => loadVisits(false), 25000);
 initCookies();
-refreshAdmin();
+// Al saber si sos admin, volvemos a pintar la vista para mostrar los botones/columnas de admin.
+refreshAdmin().then(me => { if (me && me.admin) route(); });
 </script>
 </body>
 </html>
