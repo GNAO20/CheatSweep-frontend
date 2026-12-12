@@ -377,6 +377,12 @@ function route() {
   else { setNav('nav-home'); search.q = (m = h.match(/^\/buscar\/(.*)$/)) ? m[1] : ''; search.offset = 0; viewHome(); }
 }
 window.addEventListener('hashchange', route);
+// El menú navega cambiando el hash de la URL. Si el link apunta a la sección donde YA estás, el
+// navegador NO dispara "hashchange" y el click parece no hacer nada (hay que clickear varias veces
+// hasta que entra). Escuchamos el click y, en ese caso, re-renderizamos la vista a mano.
+document.querySelectorAll('.top nav a').forEach(a => {
+  a.addEventListener('click', () => { if ((a.getAttribute('href') || '') === location.hash) setTimeout(route, 0); });
+});
 
 // ------------------------------------------------------------------ inicio: buscador + lista
 function viewHome() {
@@ -1173,7 +1179,8 @@ async function viewAdmin() {
   $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá tu <b>clave de admin</b> (la del dueño) o el <b>token</b> que te dieron si te alquilaron la administración. Se guarda solo en este navegador.</p>
     <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div></div><div id="planbox"></div><div id="adminlist"></div>`;
   $('savekey').onclick = () => { const v = $('adminkey').value.trim(); if (!v) { $('keymsg').textContent = 'Pegá la clave primero.'; return; } if (!setKey(v)) $('keymsg').textContent = 'Tu navegador no deja guardar la clave (¿modo privado?).'; $('adminkey').value = ''; loadAdmin(); };
-  if (getKey()) loadAdmin(); else $('keymsg').textContent = 'Sin clave guardada.';
+  if (getKey()) { $('adminlist').innerHTML = '<div class="box"><p class="muted">Cargando el panel…</p></div>'; loadAdmin(); }
+  else $('keymsg').textContent = 'Sin clave guardada.';
 }
 function requestsBlock(reqs, pending) {
   const canDel = can('delete');
