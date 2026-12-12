@@ -36,13 +36,22 @@ CONTENIDO DEL PAQUETE
        cs_enforce     "0"                // 1 = echa al que no tenga sello
        cs_max_age     "3600"             // validez del sello (segundos)
        cs_grace       "45"               // gracia tras entrar antes de revisar
+       cs_flag_scan    "c"               // flags AMXX para pedir escaneos
+       cs_flag_check   "c"               // flags AMXX para consultar el sello
+       cs_flag_enforce "c"               // flags AMXX para forzar el sello y echar
 
-4. Comandos (permiso ADMIN_KICK, flag "k"):
+4. JERARQUIA: cada accion tiene su propio permiso, con flags de admin de AMXX
+   (los mismos que usa tu server). Alcanza con tener UNO. Ejemplo: un admin
+   (ban = "d") puede FORZAR el sello y un moderador (kick = "c") solo pedir
+   escaneos. Si dejas un permiso vacio o invalido, se usa "c" (kick).
 
-       amx_scan <nick>        pide un escaneo a ese jugador
-       amx_cs_check <nick>    consulta el sello (no echa a nadie)
-       /scan <nick>           igual que amx_scan, por chat
-       /scanme                pedir tu propio escaneo (cualquiera)
+5. Comandos:
+
+       amx_scan <nick>          pide un escaneo         (cs_flag_scan)
+       amx_cs_check <nick>      consulta el sello       (cs_flag_check)
+       amx_cs_enforce <nick>    revisa el sello y ECHA  (cs_flag_enforce)
+       /scan <nick>             igual que amx_scan, por chat
+       /scanme                  pedir tu propio escaneo (cualquiera)
 
 ACLARACION IMPORTANTE - HTTPS:
   Los sockets de AMX Mod X NO hacen HTTPS (no hay TLS en Pawn). Si tu API es
@@ -77,15 +86,24 @@ ACLARACION IMPORTANTE - HTTPS:
          "enforce":      false,
          "max_age":      3600,
          "grace":        45.0,
-         "kick_message": "CheatSweep: necesitas un escaneo limpio"
+         "kick_message": "CheatSweep: necesitas un escaneo limpio",
+         "perm_scan":    [ "@css/kick", "@css/generic", "@css/root" ],
+         "perm_check":   [ "@css/kick", "@css/generic", "@css/root" ],
+         "perm_enforce": [ "@css/ban",  "@css/generic", "@css/root" ]
        }
 
-4. Comandos:
+4. JERARQUIA: cada accion usa su propia lista de permisos/grupos de
+   CounterStrikeSharp (los mismos que usa tu server). Alcanza con tener UNO.
+   Ejemplo: un admin (ban = "@css/ban") puede FORZAR el sello y un moderador
+   (kick = "@css/kick") solo pedir escaneos. Lista vacia = kick por defecto.
 
-       !scan <nick>        pide un escaneo (permiso de kick)
-       !scanme             pedir tu propio escaneo
-       css_scan <nick>     igual, por consola
-       css_cscheck <nick>  consulta el sello (no echa)
+5. Comandos:
+
+       !scan <nick>           pide un escaneo (perm_scan)
+       !scanme                pedir tu propio escaneo
+       css_scan <nick>        igual, por consola
+       css_cscheck <nick>     consulta el sello (no echa)               (perm_check)
+       css_csenforce <nick>   revisa el sello y ECHA si no esta limpio  (perm_enforce)
 
 En CS 2 NO hace falta el puente: C# hace HTTPS directo.
 
@@ -94,6 +112,7 @@ En CS 2 NO hace falta el puente: C# hace HTTPS directo.
 --------------------------------------------------------------------
 - CS 1.6: en el log de amxmodx, al arrancar, tiene que aparecer:
       "[CheatSweep] API <host>:<puerto>. Sello/enforcement: <...>."
+      "[CheatSweep] Jerarquia por config -> pedir escaneos: '<flags>' | ..."
   y al usar  amx_scan <nick>  responde en el chat:
       "[CheatSweep] Pedido de escaneo para <nick> enviado (id N)."
 - CS 2: en el log del server, al arrancar:

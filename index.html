@@ -209,7 +209,7 @@ let search = { q: '', kind: '', status: '', offset: 0 };
 let routeId = 0, timer = null;
 // ¿Sos admin? Con la clave del dueño o con un token de admin alquilado, la API te da más datos (IP
 // completa y SteamID). Se pregunta al cargar y cuando guardás una clave.
-let ADMIN = { admin: false, master: false, name: '', role: '', scope: '', server_id: '', server_name: '', server_estado: '', server_days_left: null, server_expires_at: '', days_left: null, note: '' };
+let ADMIN = { admin: false, master: false, name: '', role: '', scope: '', perms: [], server_id: '', server_name: '', server_estado: '', server_days_left: null, server_expires_at: '', days_left: null, note: '' };
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -252,23 +252,29 @@ async function api(path, opts) {
   }
 }
 async function refreshAdmin() {
-  if (!getKey()) { ADMIN = { admin: false, master: false, name: '' }; return ADMIN; }
+  if (!getKey()) { ADMIN = { admin: false, master: false, name: '', perms: [] }; return ADMIN; }
   try {
     const me = await api('/api/admin/me');
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
-      scope: me.scope || '', server_id: me.server_id || '', server_name: me.server_name || '',
+      scope: me.scope || '', perms: Array.isArray(me.perms) ? me.perms : [],
+      server_id: me.server_id || '', server_name: me.server_name || '',
       server_estado: me.server_estado || '', server_days_left: me.server_days_left,
       server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
-  } catch (e) { ADMIN = { admin: false, master: false, name: '' }; }
+  } catch (e) { ADMIN = { admin: false, master: false, name: '', perms: [] }; }
   paintAdminNav();
   return ADMIN;
 }
+// ¿Puedo hacer esta accion? El dueno puede todo; los demas segun los permisos que devuelve la API.
+const can = p => !!ADMIN.admin && (!!ADMIN.master || (ADMIN.perms || []).indexOf(p) >= 0);
 // El nombre del link "Admin" del menú cambia según quién sos: dueño, admin de servidor o admin global.
 function paintAdminNav() {
   const a = $('nav-admin'); if (!a) return;
   if (!ADMIN.admin) { a.textContent = 'Admin 🔒'; return; }
-  if (ADMIN.master) a.textContent = 'Panel (dueño) 👑';
-  else if (ADMIN.role === 'servidor') a.textContent = 'Mi servidor 🖥️';
+  if (ADMIN.master) { a.textContent = 'Panel (dueño) 👑'; return; }
+  const r = ADMIN.role || '';
+  if (r === 'mod') a.textContent = 'Panel (moderador) 🛡️';
+  else if (r === 'staff') a.textContent = 'Panel (staff) 🎫';
+  else if ((ADMIN.scope || '') === 'servidor') a.textContent = 'Mi servidor 🖥️';
   else a.textContent = 'Panel (admin)';
 }
 const isLive = (r, serverTime) => r.en_vivo && ((serverTime ? Date.parse(serverTime) : Date.now()) - Date.parse(r.actualizado)) / 1000 <= LIVE_SECONDS;
@@ -528,7 +534,7 @@ function reportHtml(r, live, offline, player, prev) {
               <div class="finding-title" style="margin-top:4px;font-weight:500">${esc(f.title)}</div>
               <div class="finding-detail">${esc(f.detail)}</div>
               ${f.path ? `<div class="finding-path">📁 ${esc(f.path)}</div>` : ''}
-              ${ADMIN.admin ? `<div class="rv-actions">
+              ${can('review') ? `<div class="rv-actions">
                 <span class="muted" style="font-size:.8em">¿Es real?</span>
                 <button class="rv-hack" data-rv="hack" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✅ Es hack</button>
                 <button class="rv-fp" data-rv="fp" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✖ Falso positivo</button>
@@ -1076,13 +1082,20 @@ function viewSaved() {
 // Lo que ve un admin DE SERVIDOR arriba de todo: su plan y el aviso de que solo maneja lo suyo.
 function tenantPlanBlock(me) {
   if (!me || !me.admin || me.master) return '';
-  if ((me.role || '') === 'servidor') {
+  const role = me.role || 'admin';
+  const roleTxt = role === 'mod' ? '🛡️ Moderador' : role === 'staff' ? '🎫 Staff' : '👑 Admin';
+  if ((me.scope || '') === 'servidor') {
     const st = me.server_estado || '';
     const cls = st === 'activo' ? 'ok' : st === 'por vencer' ? 'warn' : 'bad';
     const left = me.server_days_left;
+    const nota = role === 'admin'
+      ? 'Podés crear <b>moderadores</b> y <b>staff</b> de tu servidor. Los informes no se borran: se <b>ocultan</b> y cada acción delicada avisa al administrador principal.'
+      : role === 'mod'
+        ? 'Revisás los hallazgos (aceptar hack / falso positivo) y pedís escaneos, pero <b>no borrás ni ocultás</b> informes.'
+        : 'Podés pedir escaneos y crear códigos de acceso para tus jugadores.';
     return `<div class="box" style="border-left:4px solid #2e7d32">
-      <b>🖥️ Tu servidor</b> <span class="badge ${cls}">${esc(me.server_name || 'Servidor')}${left != null ? ' · ' + left + ' día' + (left === 1 ? '' : 's') : ''}</span>
-      <p class="muted" style="margin:8px 0 0">Ves y administrás <b>solo</b> los informes y pedidos de <b>${esc(me.server_name || me.server_id)}</b>. No podés ver ni tocar datos de otros servidores. Los informes de tu servidor no se borran: se <b>ocultan</b> desde tu panel y el registro queda guardado; cada acción delicada avisa al administrador principal.</p></div>`;
+      <b>🖥️ Tu servidor</b> <span class="badge ${cls}">${esc(me.server_name || 'Servidor')}${left != null ? ' · ' + left + ' día' + (left === 1 ? '' : 's') : ''}</span> <span class="badge ok">${roleTxt}</span>
+      <p class="muted" style="margin:8px 0 0">Ves y administrás <b>solo</b> lo de <b>${esc(me.server_name || me.server_id)}</b>. No podés ver ni tocar datos de otros servidores. ${nota}</p></div>`;
   }
   return planBox(me);
 }
@@ -1163,45 +1176,48 @@ async function viewAdmin() {
   if (getKey()) loadAdmin(); else $('keymsg').textContent = 'Sin clave guardada.';
 }
 function requestsBlock(reqs, pending) {
+  const canDel = can('delete');
   return `<div class="box tablewrap"><b>🗑️ Solicitudes de borrado</b> <span class="badge ${pending ? 'warn' : 'ok'}">${pending} pendiente${pending === 1 ? '' : 's'}</span>
-    <p class="muted" style="margin:8px 0 10px">Los usuarios no pueden borrar informes: solo piden. Vos aprobás (se borra el informe) o rechazás.</p>
+    <p class="muted" style="margin:8px 0 10px">Los usuarios no pueden borrar informes: solo piden.${canDel ? ' Vos aprobás (se borra el informe) o rechazás.' : ' Solo un admin puede aprobarlas.'}</p>
     ${reqs.length ? `<table class="list"><tr><th>#</th><th>Informe</th><th>Nick</th><th>Motivo</th><th>Contacto</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
       reqs.map(r => `<tr><td class="muted">${r.rid}</td><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td>
         <td style="max-width:320px">${esc(r.motivo)}</td><td class="muted">${esc(r.contacto || '-')}</td><td class="muted">${esc(when(r.created))}</td>
         <td>${r.status === 'pending' ? '<span class="badge warn">Pendiente</span>' : r.status === 'approved' ? '<span class="badge ok">Aprobada</span>' : '<span class="badge bad">Rechazada</span>'}</td>
-        <td>${r.status === 'pending' ? `<button data-req="${r.rid}" data-num="${r.num}" data-act="approve">✅ Aprobar y borrar</button> <button class="ghost" data-req="${r.rid}" data-num="${r.num}" data-act="reject">✖ Rechazar</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table>'
+        <td>${r.status === 'pending' && canDel ? `<button data-req="${r.rid}" data-num="${r.num}" data-act="approve">✅ Aprobar y borrar</button> <button class="ghost" data-req="${r.rid}" data-num="${r.num}" data-act="reject">✖ Rechazar</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay solicitudes todavía.</p>'}</div>`;
 }
 function scanRequestsBlock(reqs, pending) {
+  const canScan = can('scan'), canDel = can('delete');
   return `<div class="box tablewrap"><b>🔎 Escaneos en vivo</b> <span class="badge ${pending ? 'warn' : 'ok'}">${pending} pendiente${pending === 1 ? '' : 's'}</span>
     <p class="muted" style="margin:8px 0 10px">Pedile a un jugador un escaneo AHORA MISMO. Su vigilancia lo levanta al toque y le muestra un cartel para <b>aceptar o rechazar</b> (si rechaza, queda como "No pudo"): aceptando, escanea al instante sin darle tiempo a limpiar la PC. Sirve por <b>nick</b> o por <b>id de PC</b>, este registrado el jugador o no.</p>
-    <div class="delbox"><input id="scannick" placeholder="Nick del jugador" autocomplete="off" style="min-width:200px">
+    ${canScan ? `<div class="delbox"><input id="scannick" placeholder="Nick del jugador" autocomplete="off" style="min-width:200px">
       <input id="scanpc" placeholder="…o id de PC" autocomplete="off" style="min-width:170px">
       <button id="scanask">🔎 Pedir escaneo</button><span class="muted" id="scanmsg"></span></div>
-    <div style="margin:8px 0 10px"><input id="scanmotivo" placeholder="Motivo (opcional: se le muestra al jugador)" autocomplete="off" style="width:min(100%,520px)"></div>
-    <p style="margin:0 0 10px"><button class="danger" id="clearScanReq">🧹 Limpiar historial de escaneos</button> <span class="muted">Borra todos los pedidos (pendientes y viejos).</span></p>
+    <div style="margin:8px 0 10px"><input id="scanmotivo" placeholder="Motivo (opcional: se le muestra al jugador)" autocomplete="off" style="width:min(100%,520px)"></div>` : '<p class="muted">🔒 Tu rol no puede pedir escaneos.</p>'}
+    ${canDel ? '<p style="margin:0 0 10px"><button class="danger" id="clearScanReq">🧹 Limpiar historial de escaneos</button> <span class="muted">Borra todos los pedidos (pendientes y viejos).</span></p>' : ''}
     ${reqs.length ? `<table class="list"><tr><th>#</th><th>Objetivo</th><th>Nick</th><th>PC</th><th>Motivo</th><th>Pedido por</th><th>Fecha</th><th>Estado</th><th></th></tr>` +
       reqs.map(r => `<tr><td class="muted">${r.rid}</td><td>${r.target_kind === 'pc' ? '💻 id de PC' : '👤 nick'} <span class="muted">${esc(r.target_kind === 'nick' && r.nick ? r.nick : r.target)}</span></td>
         <td>${esc(r.nick || '-')}</td><td class="muted">${esc(r.pc || '-')}</td><td style="max-width:280px">${esc(r.motivo || '-')}</td>
         <td class="muted">${esc(r.created_by || '-')}</td>
         <td class="muted">${esc(when(r.created))}</td>
         <td>${r.status === 'pending' ? '<span class="badge warn">Pendiente</span>' : r.status === 'done' ? '<span class="badge ok">Hecho</span>' : r.status === 'declined' ? '<span class="badge bad">No pudo</span>' : r.status === 'expired' ? '<span class="badge">Vencido</span>' : '<span class="badge bad">Cancelado</span>'}</td>
-        <td>${r.status === 'pending' ? `<button class="ghost" data-scan="${r.rid}" data-scanact="cancel">✖ Cancelar</button>` : (r.status === 'done' ? `<span class="muted">${r.result_num} hallazgo${r.result_num === 1 ? '' : 's'}</span>` : '<span class="muted">—</span>')}</td></tr>`).join('') + '</table>'
+        <td>${r.status === 'pending' && canScan ? `<button class="ghost" data-scan="${r.rid}" data-scanact="cancel">✖ Cancelar</button>` : (r.status === 'done' ? `<span class="muted">${r.result_num} hallazgo${r.result_num === 1 ? '' : 's'}</span>` : '<span class="muted">—</span>')}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay pedidos de escaneo todavía.</p>'}</div>`;
 }
 function accessCodesBlock(codes) {
   const unused = codes.filter(c => c.status === 'unused').length;
+  const canCodes = can('codes');
   return `<div class="box tablewrap"><b>🔑 Códigos de acceso</b> <span class="badge ${unused ? 'ok' : 'warn'}">${unused} sin usar</span>
     <p class="muted" style="margin:8px 0 10px">Generá códigos y pasáselos a los jugadores. Sin un código válido, un nick nuevo <b>no se puede registrar</b> en el programa. Podés atar un código a un nick para que sirva solo para ese.</p>
-    <div class="delbox"><input id="codenick" placeholder="Nick (opcional)" autocomplete="off" style="min-width:170px">
+    ${canCodes ? `<div class="delbox"><input id="codenick" placeholder="Nick (opcional)" autocomplete="off" style="min-width:170px">
       <input id="codenote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:170px">
       <input id="codecount" type="number" min="1" max="50" value="1" style="width:80px">
-      <button id="codegen">🔑 Generar</button><span class="muted" id="codemsg"></span></div>
+      <button id="codegen">🔑 Generar</button><span class="muted" id="codemsg"></span></div>` : '<p class="muted">🔒 Tu rol no puede crear códigos.</p>'}
     ${codes.length ? `<table class="list"><tr><th>Código</th><th>Nick</th><th>Nota</th><th>Estado</th><th>Registrado por</th><th>Fecha</th><th></th></tr>` +
       codes.map(c => `<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.nick || '-')}</td><td class="muted">${esc(c.note || '-')}</td>
         <td>${c.status === 'unused' ? '<span class="badge ok">Sin usar</span>' : c.status === 'used' ? '<span class="badge warn">Usado</span>' : '<span class="badge bad">Revocado</span>'}</td>
         <td>${esc(c.used_nick || '-')}</td><td class="muted">${esc(when(c.used_at || c.created))}</td>
-        <td>${c.status === 'unused' ? `<button class="ghost" data-code="${esc(c.code)}" data-codeact="revoke">✖ Revocar</button>` : `<button class="ghost" data-code="${esc(c.code)}" data-codeact="release">♻ Liberar</button>`}</td></tr>`).join('') + '</table>'
+        <td>${canCodes ? (c.status === 'unused' ? `<button class="ghost" data-code="${esc(c.code)}" data-codeact="revoke">✖ Revocar</button>` : `<button class="ghost" data-code="${esc(c.code)}" data-codeact="release">♻ Liberar</button>`) : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table>'
       : '<p class="muted">No hay códigos todavía.</p>'}</div>`;
 }
 function suggestionsBlock(sugg, rules, pending) {
@@ -1222,39 +1238,50 @@ function suggestionsBlock(sugg, rules, pending) {
 }
 function reviewsBlock(data) {
   const rev = (data && data.reviews) || [];
+  const RL = { dueno: 'dueño', admin: 'admin', mod: 'moderador', staff: 'staff' };
   const row = r => `<tr>
     <td>${r.verdict === 'hack' ? '<span class="badge bad">Hack ✅</span>' : '<span class="badge warn">Falso positivo ✖</span>'}</td>
     <td>${esc(r.name || '-')}</td><td class="muted">${esc(r.title || '-')}</td>
     <td class="muted"><code>${esc((r.rule || '').slice(0, 30))}</code></td>
     <td class="muted">${esc(r.severity || '-')}</td><td class="muted">${esc(r.nick || '-')}</td>
+    <td class="muted">${esc(r.created_by || '-')}${r.reviewer_role ? ' <span class="muted">(' + esc(RL[r.reviewer_role] || r.reviewer_role) + ')</span>' : ''}</td>
     <td class="muted">${esc(when(r.created))}</td>
-    <td><button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button></td></tr>`;
+    <td>${can('review_delete') ? `<button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button>` : ''}</td></tr>`;
   return `<div class="box tablewrap"><b>🔬 Hallazgos revisados</b> <span class="badge ${(data && (data.hacks || data.fps)) ? 'ok' : 'warn'}">${(data && data.hacks) || 0} hack · ${(data && data.fps) || 0} falso positivo</span>
-    <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman a la base como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos (los .exe lo aplican automáticamente). "Deshacer" borra la decisión.</p>
-    ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
-      : '<p class="muted">Todavía no revisaste hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
+    <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman automáticamente a la base de detecciones como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos (los .exe lo aplican al instante).${can('review_delete') ? ' "Deshacer" borra la decisión.' : ' Solo un admin puede deshacer una decisión.'}</p>
+    ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Revisó</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
+      : '<p class="muted">Todavía no se revisaron hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
 }
 function adminsBlock(admins, servers) {
   servers = servers || [];
-  const srvOpts = '<option value="">🌐 Global (ve todo)</option>' + servers.map(s => `<option value="${esc(s.server_id)}">${esc(s.name)}</option>`).join('');
-  return `<div class="box tablewrap"><b>👑 Administradores (alquiler)</b> <span class="badge ${admins.some(a => a.active && !a.expired) ? 'ok' : 'warn'}">${admins.length}</span>
-    <p class="muted" style="margin:8px 0 10px">Creá un administrador y pasale su <b>token</b> (se muestra una sola vez). Si lo atás a un <b>servidor</b>, ese admin entra a la web y ve <b>solo</b> ese servidor; sin servidor, ve todo (compatibilidad). Vence solo (30 días por defecto) o lo revocás. Ideal para <b>alquilar la administración</b> de un servidor. Esta sección solo la ve el dueño.</p>
-    <div class="delbox"><input id="admname" placeholder="Nombre / comunidad" autocomplete="off" style="min-width:170px">
+  const master = !!ADMIN.master;
+  const ROLE = { admin: '👑 Admin', mod: '🛡️ Moderador', staff: '🎫 Staff' };
+  const roleBadge = r => `<span class="badge ${r === 'mod' ? 'warn' : r === 'staff' ? 'ok' : ''}">${ROLE[r] || ROLE.admin}</span>`;
+  const srvOpts = master ? '<option value="">🌐 Global (ve todo)</option>' + servers.map(s => `<option value="${esc(s.server_id)}">${esc(s.name)}</option>`).join('') : '';
+  const roleOpts = (master ? '<option value="admin">👑 Admin</option>' : '') +
+    '<option value="mod">🛡️ Moderador</option><option value="staff">🎫 Staff</option>';
+  const canManage = a => master || (a.role === 'mod' || a.role === 'staff');
+  const desc = master
+    ? 'Creá cuentas y pasales su <b>token</b> (se muestra una sola vez). Elegí el <b>rol</b>: <b>Admin</b> (todo, incluido borrar), <b>Moderador</b> (revisa hallazgos y pide escaneos, pero <b>no borra ni oculta</b>) o <b>Staff</b> (pide escaneos y crea códigos de acceso). Si atás una cuenta a un <b>servidor</b>, solo ve ese servidor.'
+    : 'Creá <b>moderadores</b> y <b>staff</b> de tu servidor y pasales su <b>token</b> (se muestra una sola vez). El <b>moderador</b> revisa hallazgos (aceptar hack / falso positivo) y pide escaneos, pero <b>no borra ni oculta</b> informes. El <b>staff</b> pide escaneos y crea códigos de acceso.';
+  return `<div class="box tablewrap"><b>👥 Administradores y roles</b> <span class="badge ${admins.some(a => a.active && !a.expired) ? 'ok' : 'warn'}">${admins.length}</span>
+    <p class="muted" style="margin:8px 0 10px">${desc}</p>
+    <div class="delbox"><input id="admname" placeholder="Nombre / persona" autocomplete="off" style="min-width:170px">
       <input id="admnote" placeholder="Nota (opcional)" autocomplete="off" style="min-width:130px">
-      <select id="admsrv" title="Servidor que administra">${srvOpts}</select>
+      ${master ? `<select id="admsrv" title="Servidor que administra">${srvOpts}</select>` : ''}
+      <select id="admrole" title="Rol de la cuenta">${roleOpts}</select>
       <input id="admdays" type="number" min="1" max="3650" value="30" title="Días" style="width:80px">
-      <button id="admgen">👑 Crear admin</button><span class="muted" id="admmsg"></span></div>
-    ${admins.length ? `<table class="list"><tr><th>#</th><th>Nombre</th><th>Servidor</th><th>Nota</th><th>Vence</th><th>Restante</th><th>Estado</th><th></th></tr>` +
+      <button id="admgen">➕ Crear</button><span class="muted" id="admmsg"></span></div>
+    ${admins.length ? `<table class="list"><tr><th>#</th><th>Nombre</th><th>Rol</th><th>Servidor</th><th>Nota</th><th>Vence</th><th>Restante</th><th>Estado</th><th></th></tr>` +
       admins.map(a => `<tr><td class="muted">${a.aid}</td><td><b>${esc(a.name)}</b></td>
+        <td>${canManage(a) ? `<select class="admrolesel" data-admrole="${a.aid}" title="Cambiar rol"><option value="admin"${a.role === 'admin' ? ' selected' : ''}${master ? '' : ' disabled'}>👑 Admin</option><option value="mod"${a.role === 'mod' ? ' selected' : ''}>🛡️ Moderador</option><option value="staff"${a.role === 'staff' ? ' selected' : ''}>🎫 Staff</option></select>` : roleBadge(a.role)}</td>
         <td>${a.server_id ? '🖥️ ' + esc(a.server_name || a.server_id) : '<span class="muted">🌐 Global</span>'}</td>
         <td class="muted">${esc(a.note || '-')}</td>
         <td class="muted">${esc(a.expires_at ? when(a.expires_at) : '-')}</td>
         <td>${a.expired ? '<span class="badge bad">vencido</span>' : '<span class="badge ok">' + a.days_left + ' día' + (a.days_left === 1 ? '' : 's') + '</span>'}</td>
         <td>${!a.active ? '<span class="badge bad">Revocado</span>' : (a.expired ? '<span class="badge warn">Vencido</span>' : '<span class="badge ok">Activo</span>')}</td>
-        <td>${a.active ? `<button class="ghost" data-adm="${a.aid}" data-admact="revoke">✖ Revocar</button>` : `<button class="ghost" data-adm="${a.aid}" data-admact="activate">✅ Activar</button>`}
-        <button class="ghost" data-adm="${a.aid}" data-admact="extend">➕ 30 días</button>
-        <button class="danger" data-admdel="${a.aid}">🗑</button></td></tr>`).join('') + '</table>'
-      : '<p class="muted">Todavía no creaste administradores.</p>'}</div>`;
+        <td>${canManage(a) ? ((a.active ? `<button class="ghost" data-adm="${a.aid}" data-admact="revoke">✖ Revocar</button>` : `<button class="ghost" data-adm="${a.aid}" data-admact="activate">✅ Activar</button>`) + `<button class="ghost" data-adm="${a.aid}" data-admact="extend">➕ 30 días</button><button class="danger" data-admdel="${a.aid}">🗑</button>`) : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table>'
+      : '<p class="muted">Todavía no hay cuentas. Creá una arriba.</p>'}</div>`;
 }
 function uninstallsBlock(list) {
   return `<div class="box tablewrap"><b>📤 Desinstalaciones</b> <span class="badge ${list.length ? 'warn' : 'ok'}">${list.length}</span>
@@ -1269,7 +1296,9 @@ function planBox(me) {
   const cls = (left == null || left <= 0) ? 'bad' : (left <= 5 ? 'warn' : 'ok');
   const txt = left == null ? 'sin fecha' : (left <= 0 ? 'vencido' : left + ' día' + (left === 1 ? '' : 's') + ' restantes');
   const exp = me.expires_at ? when(me.expires_at) : '-';
-  return `<div class="box"><b>📅 Tu plan de admin</b> <span class="badge ${cls}">${esc(txt)}</span>
+  const role = me.role || 'admin';
+  const roleTxt = role === 'mod' ? '🛡️ Moderador' : role === 'staff' ? '🎫 Staff' : '👑 Admin';
+  return `<div class="box"><b>📅 Tu cuenta · ${esc(roleTxt)}</b> <span class="badge ${cls}">${esc(txt)}</span>
     <p class="muted" style="margin:6px 0 0">Comunidad: <b>${esc(me.name || 'delegado')}</b>${me.note ? ' · ' + esc(me.note) : ''} · vence: <b>${esc(exp)}</b>${(left != null && left <= 5) ? ' — <b>avisá al dueño para renovar</b>.' : ''}</p></div>`;
 }
 async function loadAdmin() {
@@ -1278,47 +1307,49 @@ async function loadAdmin() {
     const me = await api('/api/admin/me');
     if (id !== routeId) return;
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
-      scope: me.scope || '', server_id: me.server_id || '', server_name: me.server_name || '',
+      scope: me.scope || '', perms: Array.isArray(me.perms) ? me.perms : [],
+      server_id: me.server_id || '', server_name: me.server_name || '',
       server_estado: me.server_estado || '', server_days_left: me.server_days_left,
       server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
     paintAdminNav();
     const master = !!me.master;
+    const canAdmins = can('admins'), canReview = can('view'), canDel = can('delete');
     const [d, req, scan, codes, sug, adm, srv, ov, al, au, uns, rev] = await Promise.all([
       api('/api/results'),
       api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
       api('/api/admin/codes').catch(() => ({ codes: [] })),
       master ? api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })) : Promise.resolve({ suggestions: [], rules: [], pending: 0 }),
-      master ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
+      canAdmins ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
       master ? api('/api/admin/servers').catch(() => ({ servers: [] })) : Promise.resolve({ servers: [] }),
       master ? api('/api/admin/overview').catch(() => null) : Promise.resolve(null),
       master ? api('/api/admin/alerts').catch(() => ({ alerts: [], unread: 0 })) : Promise.resolve({ alerts: [], unread: 0 }),
       master ? api('/api/admin/audit').catch(() => ({ audit: [] })) : Promise.resolve({ audit: [] }),
       api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] })),
-      master ? api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 })) : Promise.resolve({ reviews: [], hacks: 0, fps: 0 })
+      canReview ? api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 })) : Promise.resolve({ reviews: [], hacks: 0, fps: 0 })
     ]);
     if (id !== routeId) return;
     $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
-      ('Admin: ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
+      ((ADMIN.role === 'mod' ? 'Moderador' : ADMIN.role === 'staff' ? 'Staff' : 'Admin') + ': ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
     const pb = $('planbox'); if (pb) pb.innerHTML = tenantPlanBlock(me);
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     const servers = srv.servers || [];
     $('adminlist').innerHTML = (master && ov ? overviewBlock(ov) : '') +
       (master ? serversBlock(servers) : '') +
-      (master ? adminsBlock(adm.admins || [], servers) : '') +
+      (canAdmins ? adminsBlock(adm.admins || [], servers) : '') +
       (master && al ? alertsBlock(al.alerts || [], al.unread || 0) : '') +
-      (master ? reviewsBlock(rev) : '') +
+      (canReview ? reviewsBlock(rev) : '') +
       uninstallsBlock(uns.uninstalls || []) +
       accessCodesBlock(codes.codes || []) +
       scanRequestsBlock(scan.requests || [], scan.pending || 0) +
       (master ? suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) : '') +
       requestsBlock(req.requests || [], req.pending || 0) +
-      `<div class="box tablewrap"><p style="margin-bottom:10px"><button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button> <span class="muted">${rows.length} reportes (últimos 500)</span></p>
-      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.${master ? '' : ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.'}</p>
+      `<div class="box tablewrap"><p style="margin-bottom:10px">${canDel ? `<button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button>` : '<span class="muted">🔒 Tu rol no puede borrar ni ocultar informes.</span>'} <span class="muted">${rows.length} reportes (últimos 500)</span></p>
+      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.${(!master && canDel) ? ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.' : ''}${(!master && !canDel) ? ' Tu rol puede ver los informes, pero no borrarlos ni ocultarlos.' : ''}</p>
       <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>SteamID64</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
       rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${steamCell(r)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
-        <td><button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button></td></tr>`).join('') + '</table></div>' +
+        <td>${canDel ? `<button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table></div>' +
       (master && au ? auditBlock(au.audit || []) : '');
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
@@ -1367,11 +1398,13 @@ async function loadAdmin() {
         else if (e.target.id === 'admgen') {
           const name = $('admname').value.trim(), note = $('admnote').value.trim(), days = Number($('admdays').value) || 30;
           const server_id = $('admsrv') ? $('admsrv').value : '';
-          if (!name) { $('admmsg').textContent = 'Poné un nombre (comunidad).'; return; }
-          const res = await api('/api/admin/admins', { method: 'POST', headers: jh, body: JSON.stringify({ name, note, days, server_id }) });
+          const role = $('admrole') ? $('admrole').value : 'admin';
+          if (!name) { $('admmsg').textContent = 'Poné un nombre (persona o comunidad).'; return; }
+          const res = await api('/api/admin/admins', { method: 'POST', headers: jh, body: JSON.stringify({ name, note, days, server_id, role }) });
           await loadAdmin();
           const m = $('admmsg');
-          if (m) m.innerHTML = '✅ Admin <b>' + esc(res.admin && res.admin.name || name) + '</b> creado (' + days + ' días' + (server_id ? ', verá solo ese servidor' : ', verá todo') + '). Token (guardalo, no se vuelve a mostrar):<br><code style="user-select:all">' + esc(res.token || '') + '</code>';
+          const rl = { admin: '👑 Admin', mod: '🛡️ Moderador', staff: '🎫 Staff' }[role] || role;
+          if (m) m.innerHTML = '✅ ' + esc(rl) + ' <b>' + esc(res.admin && res.admin.name || name) + '</b> creado (' + days + ' días' + (server_id ? ', verá solo ese servidor' : '') + '). Token (guardalo, no se vuelve a mostrar):<br><code style="user-select:all">' + esc(res.token || '') + '</code>';
         }
         else if (adm && admact && confirm((admact === 'revoke' ? '¿Revocar' : admact === 'activate' ? '¿Reactivar' : '¿Sumar 30 días a') + ' este admin?')) {
           await api('/api/admin/admins/' + adm, { method: 'POST', headers: jh, body: JSON.stringify({ action: admact }) });
@@ -1446,6 +1479,18 @@ async function loadAdmin() {
           loadAdmin();
         }
       } catch (err) { alert(err.message); }
+    };
+    $('adminlist').onchange = async e => {
+      const sel = e.target;
+      const aid = sel && sel.getAttribute && sel.getAttribute('data-admrole');
+      if (!aid) return;
+      const role = sel.value;
+      const rl = { admin: '👑 Admin', mod: '🛡️ Moderador', staff: '🎫 Staff' }[role] || role;
+      if (!confirm('¿Cambiar el rol de esta cuenta a ' + rl + '?')) { loadAdmin(); return; }
+      try {
+        await api('/api/admin/admins/' + aid, { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set_role', role }) });
+        loadAdmin();
+      } catch (err) { alert(err.message); loadAdmin(); }
     };
   } catch (e) { if (id === routeId) { $('keymsg').textContent = e.status === 401 ? '❌ Clave incorrecta.' : '❌ ' + e.message; $('adminlist').innerHTML = ''; } }
 }
