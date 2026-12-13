@@ -427,10 +427,10 @@ async function loadStatus() {
   }
 }
 
-async function loadList() {
+async function loadList(isRefresh) {
   const id = routeId;
   const qs = new URLSearchParams({ q: search.q, kind: search.kind, status: search.status, limit: PAGE, offset: search.offset });
-  $('list').innerHTML = '<p class="muted">Cargando...</p>';
+  if (!isRefresh) $('list').innerHTML = '<p class="muted">Cargando...</p>';
   try {
     const d = await api('/api/public/reports?' + qs);
     if (id !== routeId) return;
@@ -440,7 +440,7 @@ async function loadList() {
     $('pager').innerHTML = `<button class="ghost" ${d.offset ? '' : 'disabled'} id="prev">← Anterior</button><span class="muted">${from}-${to} de ${d.total}</span><button class="ghost" ${to < d.total ? '' : 'disabled'} id="next">Siguiente →</button>`;
     $('prev').onclick = () => { search.offset = Math.max(0, search.offset - PAGE); loadList(); };
     $('next').onclick = () => { search.offset += PAGE; loadList(); };
-    if (d.reports.some(r => isLive(r, d.server_time))) timer = setTimeout(loadList, 20000);
+    if (d.reports.some(r => isLive(r, d.server_time))) timer = setTimeout(() => loadList(true), 20000);
   } catch (e) { if (id === routeId) $('list').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; }
 }
 
@@ -602,9 +602,11 @@ function reportHtml(r, live, offline, player, prev) {
       </div>`;
 }
 
-async function viewReport(num) {
+async function viewReport(num, quiet) {
   const id = routeId;
-  $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar hasta ~2 min; reintenta solo)...</p>';
+  // En un refresco automatico NO borramos la vista: el usuario puede estar leyendo
+  // el informe y no queremos que pierda la posicion (ni que tenga que volver a bajar).
+  if (!quiet) $('view').innerHTML = '<p class="muted">Cargando reporte #' + num + ' (si la API estaba dormida puede tardar hasta ~2 min; reintenta solo)...</p>';
   try {
     const d = await api('/api/public/report/' + num);
     if (id !== routeId) return;
@@ -623,9 +625,11 @@ async function viewReport(num) {
       } catch (e) { player = null; }
     }
     if (id !== routeId) return;
-    showReport(d.report, { live: isLive(d.report, d.server_time), player: player, prev: prev });
+    showReport(d.report, { live: isLive(d.report, d.server_time), player: player, prev: prev, quiet: quiet });
   } catch (e) {
     if (id !== routeId) return;
+    // Si un refresco silencioso falla, dejamos intacto lo que el usuario esta leyendo.
+    if (quiet) return;
     const cached = offlineMap()[num];
     if (cached && cached.data) { showReport(cached.data, { live: false, offline: true }); }
     else { $('view').innerHTML = '<p><a class="back" href="#/">←</a></p><div class="box"><b class="sev-high">' + esc(e.message) + '</b><p class="muted" style="margin-top:8px">No tengo este informe guardado para verlo sin conexión.</p></div>'; }
@@ -634,10 +638,18 @@ async function viewReport(num) {
 
 function showReport(r, opts) {
   const num = r.num;
-  $('view').innerHTML = reportHtml(r, !!opts.live, !!opts.offline, opts.player, opts.prev);
+  const html = reportHtml(r, !!opts.live, !!opts.offline, opts.player, opts.prev);
+  const view = $('view');
+  if (opts.quiet) {
+    // Refresco automatico: si nada cambio no tocamos el DOM; si cambio, reemplazamos
+    // pero conservamos la posicion de lectura para no perder lo que el usuario veia.
+    if (view.innerHTML !== html) { const y = window.scrollY; view.innerHTML = html; window.scrollTo(0, y); }
+  } else {
+    view.innerHTML = html;
+  }
   const refreshBtn = $('refreshBtn');
   if (refreshBtn) refreshBtn.onclick = () => viewReport(num);
-  if (opts.live && !opts.offline) timer = setTimeout(() => viewReport(num), 15000);
+  if (opts.live && !opts.offline) timer = setTimeout(() => viewReport(num, true), 15000);
 }
 
 // ------------------------------------------------------------------ perfil de un jugador (tabla individual)
@@ -705,10 +717,10 @@ function viewScans() {
   loadScans();
   wireClearBar(loadScans);
 }
-async function loadScans() {
+async function loadScans(isRefresh) {
   const id = routeId;
   const qs = new URLSearchParams({ q: scans.q, kind: scans.kind, status: scans.status, limit: PAGE, offset: scans.offset });
-  $('scanlist').innerHTML = '<p class="muted">Cargando...</p>';
+  if (!isRefresh) $('scanlist').innerHTML = '<p class="muted">Cargando...</p>';
   try {
     const d = await api('/api/public/reports?' + qs);
     if (id !== routeId) return;
@@ -718,7 +730,7 @@ async function loadScans() {
     $('scanpager').innerHTML = `<button class="ghost" ${d.offset ? '' : 'disabled'} id="sprev">← Anterior</button><span class="muted">${from}-${to} de ${d.total}</span><button class="ghost" ${to < d.total ? '' : 'disabled'} id="snext">Siguiente →</button>`;
     $('sprev').onclick = () => { scans.offset = Math.max(0, scans.offset - PAGE); loadScans(); };
     $('snext').onclick = () => { scans.offset += PAGE; loadScans(); };
-    if (d.reports.some(r => isLive(r, d.server_time))) timer = setTimeout(loadScans, 20000);
+    if (d.reports.some(r => isLive(r, d.server_time))) timer = setTimeout(() => loadScans(true), 20000);
   } catch (e) { if (id === routeId) $('scanlist').innerHTML = '<p class="sev-high">' + esc(e.message) + '</p>'; }
 }
 
