@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CheatSweep">
+  <rect width="512" height="512" rx="104" fill="#0b0e13"/>
+  <path d="M154 92 H358 V225 L256 410 L154 225 Z" fill="#4caf50"/>
+  <path d="M205 243 l38 40 82 -86" fill="none" stroke="#ffffff" stroke-width="30"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
