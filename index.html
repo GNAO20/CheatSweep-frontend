@@ -457,11 +457,15 @@ async function sbApi(path, opts) {
 async function viewCommunity() {
   $('view').innerHTML = '<div class="box"><p class="muted">Cargando tu comunidad de SentinelBan...</p></div>';
   if (!getSbToken()) { renderSbLogin(); return; }
-  try { renderSbPortal(await sbApi('/v1/cheatsweep/portal')); }
+  let portal;
+  try { portal = await sbApi('/v1/cheatsweep/portal'); }
   catch (e) {
     if (e.status === 401) { setSbToken(''); renderSbLogin('Tu sesión venció. Entrá de nuevo.'); }
     else $('view').innerHTML = '<div class="box apistate bad"><b style="color:#f44336">❌ ' + esc(e.message) + '</b><p class="muted">No pude hablar con la nube de SentinelBan (' + esc(SB_URL) + ').</p></div>';
+    return;
   }
+  let fed = null; try { fed = await sbApi('/v1/federation'); } catch (e) { }
+  renderSbPortal(portal, fed);
 }
 function renderSbLogin(msg) {
   $('view').innerHTML = `
@@ -488,7 +492,7 @@ function renderSbLogin(msg) {
     } catch (err) { m.textContent = '❌ ' + err.message; }
   };
 }
-function renderSbPortal(p) {
+function renderSbPortal(p, fed) {
   const srv = p.servers || [];
   const max = (p.max_servers == null || p.max_servers <= 0) ? '∞' : p.max_servers;
   const on = !!p.unlocked;
@@ -510,8 +514,63 @@ function renderSbPortal(p) {
     <div class="box"><div class="tablewrap">${srv.length
       ? '<table class="list"><tr><th>#</th><th>Servidor</th><th>Región</th><th>Estado</th></tr>' + srv.map(s =>
         '<tr><td>' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.region || '—') + '</td><td>' + (s.active ? '✅ Activo' : '⛔ Inactivo') + '</td></tr>').join('') + '</table>'
-      : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>`;
+      : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>
+    ${renderFederation(fed)}`;
   $('sblogout').onclick = e => { e.preventDefault(); setSbToken(''); renderSbLogin('Cerraste sesión.'); };
+  bindFederation(fed);
+}
+const FED_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
+function renderFederation(fed) {
+  if (!fed) return '';
+  const head = '<h2>🌐 Federación de firmas <span class="muted">(opt-in)</span></h2>';
+  if (!fed.plan_active) {
+    return head + '<div class="box apistate warn">Necesitás un <b>plan activo</b> para entrar a la federación de firmas.</div>';
+  }
+  if (!fed.enabled) {
+    return head + `<div class="box">
+      <p>Compartí tus <b>detecciones</b> con otras comunidades y traé las de ellas. Es <b>opt-in</b>: solo compartís lo que elijas y solo ves firmas de comunidades que también entraron.</p>
+      ${fed.can_manage ? '<button id="fedjoin" type="button">🚪 Entrar a la federación</button>' : '<p class="muted">Solo el dueño puede gestionar la federación.</p>'}
+      <p class="muted" id="fedmsg"></p></div>`;
+  }
+  const catalog = (fed.catalog || []).map(s => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.category)}</option>`).join('');
+  const acts = ['log', 'kick', 'ban'].map(a => `<option value="${a}">${FED_ACTION_LABELS[a]}</option>`).join('');
+  const shares = fed.my_shares || [], feed = fed.feed || [];
+  const shareRows = shares.length ? shares.map(s =>
+    `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.category || '—')}</td><td>${esc(FED_ACTION_LABELS[s.action] || s.action)}</td><td><button class="soft" type="button" data-unshare="${s.id}">Quitar</button></td></tr>`).join('')
+    : '<tr><td colspan="4" class="muted">Todavía no compartiste firmas.</td></tr>';
+  const feedRows = feed.length ? feed.map(s =>
+    `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.origin)}</td><td>${esc(FED_ACTION_LABELS[s.action] || s.action)}</td><td>${s.imported
+      ? `<button class="soft" type="button" data-unimport="${s.id}">Importada ✓</button>`
+      : `<button type="button" data-import="${s.id}">Importar</button>`}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="muted">No hay firmas de otras comunidades todavía.</td></tr>';
+  return head + `
+    <div class="box">
+      ${fed.can_manage ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <label class="fld">Firma del catálogo<select id="fedsig">${catalog}</select></label>
+        <label class="fld">Acción<select id="fedact">${acts}</select></label>
+        <button id="fedshare" type="button">🤝 Compartir</button>
+        <button id="fedleave" class="soft" type="button">Salir</button>
+      </div>` : '<p class="muted">Solo el dueño puede compartir o importar firmas.</p>'}
+      <p class="muted" id="fedmsg"></p>
+    </div>
+    <h2>📤 Tus firmas compartidas (${shares.length})</h2>
+    <div class="box"><div class="tablewrap"><table class="list">
+      <tr><th>Firma</th><th>Categoría</th><th>Acción</th><th></th></tr>${shareRows}</table></div></div>
+    <h2>📥 Firmas de otras comunidades (${feed.length})</h2>
+    <div class="box"><div class="tablewrap"><table class="list">
+      <tr><th>Firma</th><th>Origen</th><th>Acción</th><th></th></tr>${feedRows}</table></div></div>`;
+}
+function bindFederation(fed) {
+  if (!fed) return;
+  const msg = $('fedmsg');
+  const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
+  const jpost = (path, body) => sbApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const join = $('fedjoin'); if (join) join.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: true }); viewCommunity(); });
+  const leave = $('fedleave'); if (leave) leave.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: false }); viewCommunity(); });
+  const share = $('fedshare'); if (share) share.onclick = () => run(async () => { await jpost('/v1/federation/share', { signature_id: $('fedsig').value, action: $('fedact').value }); viewCommunity(); });
+  document.querySelectorAll('[data-unshare]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/share/' + el.dataset.unshare, { method: 'DELETE' }); viewCommunity(); }));
+  document.querySelectorAll('[data-import]').forEach(el => el.onclick = () => run(async () => { await jpost('/v1/federation/import', { share_id: +el.dataset.import }); viewCommunity(); }));
+  document.querySelectorAll('[data-unimport]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/import/' + el.dataset.unimport, { method: 'DELETE' }); viewCommunity(); }));
 }
 
 // ------------------------------------------------------------------ rutas
