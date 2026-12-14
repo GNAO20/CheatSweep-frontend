@@ -224,8 +224,17 @@ const rvVotesHtml = d => `<span class="muted" style="font-size:.8em">¿Es real?<
   <button class="rv-fp" data-rv="fp" ${rvAttrs(d)}>✖ Falso positivo</button>`;
 const rvReviewedHtml = (rev, d) => {
   const lbl = RLBL[rev.reviewer_role] || rev.reviewer_role || '';
-  return `<span class="rv-done">${rev.verdict === 'hack' ? '✅ Hack' : '✖ Falso positivo'} — lo marcó <b>${esc(rev.created_by || 'admin')}</b>${lbl ? ' <span class="muted">(' + esc(lbl) + ')</span>' : ''}${rev.created ? ' <span class="muted">· ' + esc(when(rev.created)) + '</span>' : ''}</span>
-    <button class="ghost rv-change" data-rv-change="1" ${rvAttrs(d)}>✏️ Cambiar voto</button>`;
+  const pend = rev.verdict === 'fp' && rev.approved === false;  // FP de un mod/admin: espera el OK del dueno
+  const who = `<b>${esc(rev.created_by || 'admin')}</b>${lbl ? ' <span class="muted">(' + esc(lbl) + ')</span>' : ''}`;
+  const tag = rev.verdict === 'hack' ? '✅ Hack' : (pend ? '⏳ Falso positivo (pendiente)' : '✖ Falso positivo');
+  const extra = pend
+    ? ' — propuesto por ' + who + '; silencia recién cuando el dueño lo apruebe'
+    : ' — lo marcó ' + who + (rev.created ? ' <span class="muted">· ' + esc(when(rev.created)) + '</span>' : '');
+  let btns = '';
+  if (pend && ADMIN.master) btns += `<button class="rv-hack" data-rv-resolve="approve" data-rvresid="${esc(rev.rid)}">✅ Aprobar</button>
+    <button class="rv-fp" data-rv-resolve="reject" data-rvresid="${esc(rev.rid)}">✖ Rechazar: es hack</button>`;
+  btns += `<button class="ghost rv-change" data-rv-change="1" ${rvAttrs(d)}>✏️ Cambiar voto</button>`;
+  return `<span class="rv-done"${pend ? ' style="color:#f59e0b"' : ''}>${tag}${extra}</span>${btns}`;
 };
 const getKey = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
 const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } };
@@ -1276,16 +1285,23 @@ function suggestionsBlock(sugg, rules, pending) {
 function reviewsBlock(data) {
   const rev = (data && data.reviews) || [];
   const RL = { dueno: 'dueño', admin: 'admin', mod: 'moderador', staff: 'staff' };
-  const row = r => `<tr>
-    <td>${r.verdict === 'hack' ? '<span class="badge bad">Hack ✅</span>' : '<span class="badge warn">Falso positivo ✖</span>'}</td>
+  const row = r => {
+    const pend = r.verdict === 'fp' && r.approved === false;  // FP de un mod/admin esperando el OK del dueno
+    const dec = pend ? '<span class="badge warn">⏳ FP pendiente</span>'
+      : (r.verdict === 'hack' ? '<span class="badge bad">Hack ✅</span>' : '<span class="badge warn">Falso positivo ✖</span>');
+    const resolve = (pend && ADMIN.master)
+      ? `<button data-rvres="approve" data-rvresid="${r.rid}">✅ Aprobar</button> <button class="ghost" data-rvres="reject" data-rvresid="${r.rid}">✖ Es hack</button> ` : '';
+    return `<tr>
+    <td>${dec}</td>
     <td>${esc(r.name || '-')}</td><td class="muted">${esc(r.title || '-')}</td>
     <td class="muted"><code>${esc((r.rule || '').slice(0, 30))}</code></td>
     <td class="muted">${esc(r.severity || '-')}</td><td class="muted">${esc(r.nick || '-')}</td>
     <td class="muted">${esc(r.created_by || '-')}${r.reviewer_role ? ' <span class="muted">(' + esc(RL[r.reviewer_role] || r.reviewer_role) + ')</span>' : ''}</td>
     <td class="muted">${esc(when(r.created))}</td>
-    <td>${can('review_delete') ? `<button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button>` : ''}</td></tr>`;
+    <td>${resolve}${can('review_delete') ? `<button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button>` : ''}</td></tr>`;
+  };
   return `<div class="box tablewrap"><b>🔬 Hallazgos revisados</b> <span class="badge ${(data && (data.hacks || data.fps)) ? 'ok' : 'warn'}">${(data && data.hacks) || 0} hack · ${(data && data.fps) || 0} falso positivo</span>
-    <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman automáticamente a la base de detecciones como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos (los .exe lo aplican al instante).${can('review_delete') ? ' "Deshacer" borra la decisión.' : ' Solo un admin puede deshacer una decisión.'}</p>
+    <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman automáticamente a la base de detecciones como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos. Ojo: un falso positivo marcado por un <b>moderador o admin</b> queda <b>⏳ pendiente</b> y recién silencia cuando el <b>dueño</b> lo aprueba (asi nadie encubre un hack marcándolo como falso positivo).${can('review_delete') ? ' "Deshacer" borra la decisión.' : ' Solo un admin puede deshacer una decisión.'}</p>
     ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Revisó</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
       : '<p class="muted">Todavía no se revisaron hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
 }
@@ -1395,7 +1411,7 @@ async function loadAdmin() {
       const code = g('data-code'), codeact = g('data-codeact');
       const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
       const adm = g('data-adm'), admact = g('data-admact'), admdel = g('data-admdel');
-      const rvdel = g('data-rvdel');
+      const rvdel = g('data-rvdel'), rvres = g('data-rvres'), rvresid = g('data-rvresid');
       const srv = g('data-srv'), srvact = g('data-srvact'), srvrename = g('data-srvrename'), srvrn = g('data-srvrn'), srvdel = g('data-srvdel');
       const alertread = g('data-alertread'), alertdel = g('data-alertdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
@@ -1510,6 +1526,14 @@ async function loadAdmin() {
           await api('/api/admin/suggestions/' + sugdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
           loadAdmin();
         }
+        else if (rvres && rvresid) {
+          const yes = rvres === 'approve'
+            ? '¿Aprobar este falso positivo? Deja de aparecer en los escaneos (el hallazgo se silencia).'
+            : '¿Rechazar y marcarlo como HACK? Entra a la base de detecciones y NO se silencia.';
+          if (!confirm(yes)) return;
+          await api('/api/admin/reviews/' + rvresid + '/resolve', { method: 'POST', headers: jh, body: JSON.stringify({ action: rvres }) });
+          loadAdmin();
+        }
         else if (rvdel) {
           if (!confirm('¿Deshacer esta decisión? El hallazgo vuelve a aparecer en los escaneos.')) return;
           await api('/api/admin/reviews/' + rvdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
@@ -1545,6 +1569,21 @@ function initCookies() {
 // como falso positivo. La API guarda la decisión y los .exe la aplican solos en los próximos escaneos.
 $('view').onclick = async e => {
   const t = e.target;
+  const resv = t && t.closest ? t.closest('button[data-rv-resolve]') : null;
+  if (resv) {  // (solo el dueño) aprobar/rechazar un falso positivo PENDIENTE
+    const key = getKey();
+    if (!key) { alert('Guardá tu clave de admin (panel).'); return; }
+    const action = resv.getAttribute('data-rv-resolve'), rid = resv.getAttribute('data-rvresid');
+    const yes = action === 'approve' ? '¿Aprobar este falso positivo? Se silencia el hallazgo en todos los escaneos.'
+                                     : '¿Rechazar y marcarlo como HACK? Entra a la base de detecciones.';
+    if (!confirm(yes)) return;
+    resv.disabled = true;
+    try {
+      await api('/api/admin/reviews/' + rid + '/resolve', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+      route();  // repinto el informe con el resultado
+    } catch (err) { resv.disabled = false; alert(err.message); }
+    return;
+  }
   const chg = t && t.closest ? t.closest('button[data-rv-change]') : null;
   if (chg) {  // "Cambiar voto": vuelve a mostrar los botones para rehacer la decision
     const box = chg.closest('.rv-actions');
