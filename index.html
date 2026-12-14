@@ -215,6 +215,18 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const baseName = p => String(p || '').replace(/\\/g, '/').split('/').pop() || '';
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '--' : d.toLocaleString(); };
+// Decision de un hallazgo (Es hack / Falso positivo): la clave con la que se cruza una review es (regla, archivo, titulo).
+const RLBL = { dueno: 'dueño', admin: 'admin', mod: 'moderador', staff: 'staff' };
+const rvKey = (rule, name, title) => (rule || '') + '|' + (name || '') + '|' + (title || '');
+const rvAttrs = d => `data-rule="${esc(d.rule || '')}" data-name="${esc(d.name || '')}" data-title="${esc(d.title || '')}" data-sev="${esc(d.sev || '')}" data-cat="${esc(d.cat || '')}" data-path="${esc(d.path || '')}" data-nick="${esc(d.nick || '')}" data-num="${esc(d.num || '')}"`;
+const rvVotesHtml = d => `<span class="muted" style="font-size:.8em">¿Es real?</span>
+  <button class="rv-hack" data-rv="hack" ${rvAttrs(d)}>✅ Es hack</button>
+  <button class="rv-fp" data-rv="fp" ${rvAttrs(d)}>✖ Falso positivo</button>`;
+const rvReviewedHtml = (rev, d) => {
+  const lbl = RLBL[rev.reviewer_role] || rev.reviewer_role || '';
+  return `<span class="rv-done">${rev.verdict === 'hack' ? '✅ Hack' : '✖ Falso positivo'} — lo marcó <b>${esc(rev.created_by || 'admin')}</b>${lbl ? ' <span class="muted">(' + esc(lbl) + ')</span>' : ''}${rev.created ? ' <span class="muted">· ' + esc(when(rev.created)) + '</span>' : ''}</span>
+    <button class="ghost rv-change" data-rv-change="1" ${rvAttrs(d)}>✏️ Cambiar voto</button>`;
+};
 const getKey = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
 const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } };
 
@@ -500,6 +512,9 @@ function reportHtml(r, live, offline, player, prev) {
   const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
   const noGame = r.kind === 'scan' && !(r.sesiones || []).length;
   const finds = r.hallazgos || [];
+    // Reviews ya guardadas (solo llegan si sos admin): para NO volver a pedir el voto y mostrar quien lo marcó.
+    const rvFound = {};
+    ((r.reviews) || []).forEach(v => { rvFound[rvKey(v.rule, v.name, v.title)] = v; });
 
     // Agrupar hallazgos por severidad
     const groups = { critical: [], high: [], medium: [], low: [], info: [] };
@@ -534,19 +549,22 @@ function reportHtml(r, live, offline, player, prev) {
       .map(([sev, items]) => `
         <div class="sev-group">
           <div class="finding-title" style="margin:2px 0 6px"><span class="sev-${esc(sev)}">${SEV[sev] || sev}</span> <span class="muted">(${items.length})</span></div>
-          ${items.map(f => `
+          ${items.map(f => {
+            const rvD = { rule: f.rule || '', name: baseName(f.path), title: f.title || '', sev: f.severity || '',
+                          cat: f.category || '', path: f.path || '', nick: r.nick || '', num: num };
+            const rev = rvFound[rvKey(rvD.rule, rvD.name, rvD.title)];
+            const rvHtml = can('review')
+              ? `<div class="rv-actions">${rev ? rvReviewedHtml(rev, rvD) : rvVotesHtml(rvD)}</div>` : '';
+            return `
             <div class="finding-item sev-${esc(sev)}">
               <div class="finding-title">${esc(f.category)}</div>
               <div class="finding-title" style="margin-top:4px;font-weight:500">${esc(f.title)}</div>
               <div class="finding-detail">${esc(f.detail)}</div>
               ${f.path ? `<div class="finding-path">📁 ${esc(f.path)}</div>` : ''}
-              ${can('review') ? `<div class="rv-actions">
-                <span class="muted" style="font-size:.8em">¿Es real?</span>
-                <button class="rv-hack" data-rv="hack" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✅ Es hack</button>
-                <button class="rv-fp" data-rv="fp" data-rule="${esc(f.rule || '')}" data-name="${esc(baseName(f.path))}" data-title="${esc(f.title || '')}" data-sev="${esc(f.severity || '')}" data-cat="${esc(f.category || '')}" data-path="${esc(f.path || '')}" data-nick="${esc(r.nick || '')}" data-num="${num}">✖ Falso positivo</button>
-              </div>` : ''}
+              ${rvHtml}
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `).join('') : '<p class="muted">No se encontró nada sospechoso.</p>';
 
@@ -1526,7 +1544,14 @@ function initCookies() {
 // Revisión de hallazgos (solo admin): en cada informe, cada hallazgo se puede ACEPTAR como hack o DESCARTAR
 // como falso positivo. La API guarda la decisión y los .exe la aplican solos en los próximos escaneos.
 $('view').onclick = async e => {
-  const btn = e.target && e.target.closest ? e.target.closest('button[data-rv]') : null;
+  const t = e.target;
+  const chg = t && t.closest ? t.closest('button[data-rv-change]') : null;
+  if (chg) {  // "Cambiar voto": vuelve a mostrar los botones para rehacer la decision
+    const box = chg.closest('.rv-actions');
+    if (box) box.innerHTML = rvVotesHtml(chg.dataset);
+    return;
+  }
+  const btn = t && t.closest ? t.closest('button[data-rv]') : null;
   if (!btn) return;
   const key = getKey();
   if (!key) { alert('Guardá tu clave de admin (panel) para poder revisar hallazgos.'); return; }
@@ -1538,8 +1563,9 @@ $('view').onclick = async e => {
   btn.disabled = true;
   try {
     await api('/api/admin/reviews', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    // Queda marcado QUIEN lo decidio (tu nick + rol) y deja el boton para cambiar el voto: no se vuelve a pedir.
     const box = btn.closest('.rv-actions');
-    if (box) box.innerHTML = '<span class="rv-done">✅ Guardado: ' + (body.verdict === 'hack' ? 'es un hack (se suma como firma).' : 'falso positivo (se silencia solo).') + '</span>';
+    if (box) box.innerHTML = rvReviewedHtml({ verdict: body.verdict, created_by: ADMIN.name || 'Administrador principal', reviewer_role: ADMIN.role || '' }, btn.dataset);
   } catch (err) { btn.disabled = false; alert(err.message); }
 };
 
