@@ -590,8 +590,9 @@ function reportHtml(r, live, offline, player, prev) {
             const rvD = { rule: f.rule || '', name: baseName(f.path), title: f.title || '', sev: f.severity || '',
                           cat: f.category || '', path: f.path || '', nick: r.nick || '', num: num, detail: f.detail || '' };
             const rev = rvFound[rvKey(rvD.rule, rvD.name, rvD.title)];
-            const rvHtml = can('review')
-              ? `<div class="rv-actions">${rev ? rvReviewedHtml(rev, rvD) : rvVotesHtml(rvD)}</div>` : '';
+            const rvHtml = f.sospechoso
+              ? `<div class="rv-actions"><span class="muted" style="font-size:.8em">⏳ Sospechoso: se marca hack / falso positivo recien cuando aparezca algo DENTRO de la unidad</span></div>`
+              : (can('review') ? `<div class="rv-actions">${rev ? rvReviewedHtml(rev, rvD) : rvVotesHtml(rvD)}</div>` : '');
             return `
             <div class="finding-item sev-${esc(sev)}">
               <div class="finding-title">${esc(f.category)}</div>
