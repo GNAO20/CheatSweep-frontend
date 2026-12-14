@@ -135,6 +135,18 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .fld { display: block; margin: 10px 0; color: #c5cedb; font-size: .92em; }
 .fld input, .fld select, .fld textarea { display: block; width: 100%; margin-top: 5px; }
 .fld textarea { background: #0b0e13; border: 1px solid #2c3646; color: #fff; padding: 9px 10px; border-radius: 3px; font-size: 1em; font-family: inherit; resize: vertical; min-height: 70px; }
+/* Panel de admin en SUBVENTANAS (pestañas): se ve una seccion por vez, sin bajar y subir con scroll */
+.admtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 8px; position: sticky; top: 58px; z-index: 8;
+  background: rgba(12,16,22,.94); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(46,58,76,.75); border-radius: 8px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
+.admtab { background: #182030; color: #aab4c3; border: 1px solid #2c3646; padding: 8px 14px; border-radius: 999px; font-size: .9em; font-weight: 600; }
+.admtab:hover { background: #232b38; color: #fff; }
+.admtab.on { background: #2e7d32; color: #fff; border-color: #4caf50; }
+.admtab .n { display: inline-block; margin-left: 7px; background: #7a4a00; color: #ffe0b2; border-radius: 999px; padding: 0 7px; font-size: .8em; font-weight: 700; }
+.admtab.on .n { background: rgba(0,0,0,.35); color: #fff; }
+.admpane { display: none; }
+.admpane.on { display: block; }
+.admpane > .box:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -1385,6 +1397,27 @@ function planBox(me) {
   return `<div class="box"><b>📅 Tu cuenta · ${esc(roleTxt)}</b> <span class="badge ${cls}">${esc(txt)}</span>
     <p class="muted" style="margin:6px 0 0">Comunidad: <b>${esc(me.name || 'delegado')}</b>${me.note ? ' · ' + esc(me.note) : ''} · vence: <b>${esc(exp)}</b>${(left != null && left <= 5) ? ' — <b>avisá al dueño para renovar</b>.' : ''}</p></div>`;
 }
+// ------------------------------------------------------- panel en SUBVENTANAS (pestañas)
+// El panel tenia todo apilado en un scroll larguisimo. Ahora cada seccion vive en su pestana: se ve una por vez.
+const ADMIN_TAB_KEY = 'cheatsweep_admin_tab';
+let adminTab = 'resumen';
+try { adminTab = localStorage.getItem(ADMIN_TAB_KEY) || 'resumen'; } catch (e) { }
+function adminTabsHtml(tabs) {
+  if (!tabs.length) return '<div class="box"><p class="muted">No hay nada para mostrar con tu rol.</p></div>';
+  if (!tabs.some(t => t.id === adminTab)) adminTab = tabs[0].id;  // si la guardada ya no existe, caemos en la primera
+  const bar = tabs.map(t =>
+    `<button type="button" class="admtab${t.id === adminTab ? ' on' : ''}" data-admtab="${t.id}">${t.label}${t.n ? ` <span class="n">${t.n}</span>` : ''}</button>`).join('');
+  const panes = tabs.map(t =>
+    `<div class="admpane${t.id === adminTab ? ' on' : ''}" data-admpane="${t.id}">${t.html}</div>`).join('');
+  return `<div class="admtabs">${bar}</div>${panes}`;
+}
+function setAdminTab(id) {
+  adminTab = id;
+  try { localStorage.setItem(ADMIN_TAB_KEY, id); } catch (e) { }
+  document.querySelectorAll('#adminlist .admtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-admtab') === id));
+  document.querySelectorAll('#adminlist .admpane').forEach(p => p.classList.toggle('on', p.getAttribute('data-admpane') === id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 async function loadAdmin() {
   const id = routeId, key = getKey();
   try {
@@ -1419,24 +1452,26 @@ async function loadAdmin() {
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     const servers = srv.servers || [];
-    $('adminlist').innerHTML = (master && ov ? overviewBlock(ov) : '') +
-      (master ? serversBlock(servers) : '') +
-      (canAdmins ? adminsBlock(adm.admins || [], servers) : '') +
-      (master && al ? alertsBlock(al.alerts || [], al.unread || 0) : '') +
-      (canReview ? reviewsBlock(rev) : '') +
-      uninstallsBlock(uns.uninstalls || []) +
-      accessCodesBlock(codes.codes || []) +
-      scanRequestsBlock(scan.requests || [], scan.pending || 0) +
-      (master ? suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) : '') +
-      requestsBlock(req.requests || [], req.pending || 0) +
-      `<div class="box tablewrap"><p style="margin-bottom:10px">${canDel ? `<button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button>` : '<span class="muted">🔒 Tu rol no puede borrar ni ocultar informes.</span>'} <span class="muted">${rows.length} reportes (últimos 500)</span></p>
+    const informesHtml = `<div class="box tablewrap"><p style="margin-bottom:10px">${canDel ? `<button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button>` : '<span class="muted">🔒 Tu rol no puede borrar ni ocultar informes.</span>'} <span class="muted">${rows.length} reportes (últimos 500)</span></p>
       <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.${(!master && canDel) ? ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.' : ''}${(!master && !canDel) ? ' Tu rol puede ver los informes, pero no borrarlos ni ocultarlos.' : ''}</p>
       <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>SteamID64</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
       rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${steamCell(r)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
-        <td>${canDel ? `<button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table></div>' +
-      (master && au ? auditBlock(au.audit || []) : '');
+        <td>${canDel ? `<button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table></div>';
+    // Cada seccion en su SUBVENTANA: asi no hay un scroll larguisimo mezclando todo.
+    const tabs = [];
+    if (master && ov) tabs.push({ id: 'resumen', label: '📊 Resumen', n: (al && al.unread) || 0, html: overviewBlock(ov) + (al ? alertsBlock(al.alerts || [], al.unread || 0) : '') });
+    if (master) tabs.push({ id: 'servidores', label: '🖥️ Servidores', n: servers.length, html: serversBlock(servers) });
+    if (canAdmins) tabs.push({ id: 'admins', label: '👥 Admins', n: (adm.admins || []).length, html: adminsBlock(adm.admins || [], servers) });
+    if (canReview) tabs.push({ id: 'revisiones', label: '🔬 Revisiones', html: reviewsBlock(rev) });
+    if (master) tabs.push({ id: 'detecciones', label: '🧬 Detecciones', n: sug.pending || 0, html: suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) });
+    tabs.push({ id: 'informes', label: '📄 Informes', n: rows.length, html: informesHtml });
+    tabs.push({ id: 'solicitudes', label: '🗂️ Solicitudes', n: (req.pending || 0) + (scan.pending || 0), html: scanRequestsBlock(scan.requests || [], scan.pending || 0) + accessCodesBlock(codes.codes || []) + requestsBlock(req.requests || [], req.pending || 0) });
+    tabs.push({ id: 'sistema', label: '🧾 Sistema', n: (uns.uninstalls || []).length, html: uninstallsBlock(uns.uninstalls || []) + (master && au ? auditBlock(au.audit || []) : '') });
+    $('adminlist').innerHTML = adminTabsHtml(tabs);
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
+      const admtab = g('data-admtab');
+      if (admtab) { setAdminTab(admtab); return; }  // cambiar de subventana
       const del = g('data-del'), rid = g('data-req'), act = g('data-act'), num = g('data-num');
       const scan = g('data-scan'), scanact = g('data-scanact');
       const code = g('data-code'), codeact = g('data-codeact');
