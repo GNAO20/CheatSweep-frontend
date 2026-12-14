@@ -510,12 +510,24 @@ function renderCommunityHelp() {
           <li><b>Servidores (n/máx)</b>: cuántos servidores propios tenés y el tope de tu plan (<b>∞</b> = sin límite). Cada servidor se autentica con su propia API key.</li>
           <li><b>Región / Estado</b>: de dónde reporta cada servidor y si está mandando datos (Activo) o no (Inactivo).</li>
         </ul>
+        <p style="margin:12px 0 0"><b>📚 Catálogo de firmas</b> — de dónde sale lo que se comparte:</p>
+        <ul style="margin:8px 0 0 18px;padding:0">
+          <li>Una <b>firma</b> no es el cheat: es la <b>forma de reconocerlo</b> (igual que un antivirus guarda la "firma" del virus, no el virus). CheatSweep la usa para detectar el patrón sospechoso.</li>
+          <li>Dos tipos: <b>behavioral</b> (regla sobre señales que el agente ve mientras se juega: intervalos entre saltos, autostrafe, snap de apuntado, etc.) y <b>artifact</b> (pista del archivo del cheat: nombre de módulo, string o hash).</li>
+          <li>Categorías: <b>Movimiento</b>, <b>Apuntado (aim)</b>, <b>Visión/información</b> y <b>Exploits de mapa</b>. La <b>severidad</b> va de 1 a 5.</li>
+        </ul>
+        <p style="margin:12px 0 0"><b>🎯 Acciones (qué se hace al detectar la firma)</b>:</p>
+        <ul style="margin:8px 0 0 18px;padding:0">
+          <li><b>Registrar</b> (log): solo anota el hallazgo para que lo revises; no toca al jugador.</li>
+          <li><b>Expulsar</b> (kick): lo saca del servidor en ese momento (puede volver a entrar).</li>
+          <li><b>Banear</b> (ban): le bloquea el ingreso (queda afuera del servidor).</li>
+        </ul>
         <p style="margin:12px 0 0"><b>🌐 Federación de firmas (opt-in)</b> — compartir detecciones con otras comunidades:</p>
         <ul style="margin:8px 0 0 18px;padding:0">
           <li><b>Entrar a la federación</b>: te sumás (o te salís) de forma voluntaria. Mientras no entres, no compartís ni ves nada de otros.</li>
-          <li><b>Compartir</b>: publicás una detección del catálogo para las demás, con la acción sugerida (Registrar / Expulsar / Banear).</li>
-          <li><b>Tus firmas compartidas</b>: lo que publicaste; <b>Quitar</b> la saca de circulación.</li>
-          <li><b>Firmas de otras comunidades</b>: lo que publicaron las demás; <b>Importar</b> la suma a tu comunidad (queda "Importada ✓") y volver a tocar la deshace.</li>
+          <li><b>Compartir</b>: publicás una firma de tu catálogo para las demás, con la acción sugerida (Registrar / Expulsar / Banear). <b>Qué aporta</b>: que otra comunidad detecte el mismo patrón <b>sin descubrirlo de cero</b> — le ahorrás tiempo y le tapás un agujero que quizá no sabía que tenía.</li>
+          <li><b>Tus firmas compartidas</b>: lo que publicaste; <b>Quitar</b> la saca de circulación (y las comunidades que la habían importado dejan de tenerla).</li>
+          <li><b>Firmas de otras comunidades</b>: lo que publicaron las demás. <b>Importar</b> la <b>adopta para tu comunidad</b> (queda "Importada ✓"): sumás a tu vigilancia un patrón ya probado por otro, con la acción que traía. Volver a tocar la deshace. <b>Qué aportás al importar</b>: que tu comunidad adopta esa firma (refuerza la señal compartida y devuelve el favor de la reciprocidad).</li>
           <li>Es <b>recíproco</b>: solo ves firmas de comunidades que también entraron. Solo el <b>dueño</b> puede gestionarlo.</li>
         </ul>
       </div>
