@@ -172,6 +172,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     <a href="#/limpiar" id="nav-clean">🧹 Cómo limpiar</a>
     <a href="#/solicitar" id="nav-req">🗑️ Solicitar borrado</a>
     <a href="#/admin" id="nav-admin">🔒 Admin</a>
+    <a href="#/comunidad" id="nav-comunidad">🏰 Mi comunidad</a>
   </nav>
   <span class="visits" id="visits" title="Visitas a la web">👁️ <b>—</b></span>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
@@ -194,6 +195,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
       <a href="#/licencia">📄 Acuerdo de licencia</a>
       <a href="#/privacidad">🔒 Política de privacidad</a>
       <a href="#/soporte">🛠️ Soporte</a>
+      <a href="#/comunidad">🏰 Mi comunidad</a>
     </nav>
     <span class="sign">🛡️ CheatSweep &middot; creado por <b>Akanetendo</b></span>
     <span class="legal">&copy; 2026-2035 Akanetendo &middot; Todos los derechos reservados &middot; Código, diseño e idea registrados. Prohibida la copia total o parcial.</span>
@@ -432,6 +434,84 @@ function wireClearBar(reload) {
   };
 }
 
+// ------------------------------------------------ SentinelBan: zona privada de la comunidad
+// La web de CheatSweep es publica, pero cada comunidad tiene su zona privada. El acceso va contra
+// la nube de SentinelBan: el mismo usuario y plan que habilita la proteccion abre esta puerta, y
+// cada comunidad ve SOLO sus servidores (aislados de las demas).
+const SB_URL = 'https://sentinelban.duckdns.org';
+const SB_TOKEN_KEY = 'cheatsweep_sb_token';
+const getSbToken = () => { try { return localStorage.getItem(SB_TOKEN_KEY) || ''; } catch (e) { return ''; } };
+const setSbToken = t => { try { t ? localStorage.setItem(SB_TOKEN_KEY, t) : localStorage.removeItem(SB_TOKEN_KEY); return true; } catch (e) { return false; } };
+async function sbApi(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  const tok = getSbToken();
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  const r = await fetch(SB_URL + path, Object.assign({}, opts, { headers }));
+  let body = {}; try { body = await r.json(); } catch (e) { }
+  if (!r.ok) { const err = new Error(body.detail || body.error || ('Error ' + r.status)); err.status = r.status; throw err; }
+  return body;
+}
+async function viewCommunity() {
+  $('view').innerHTML = '<div class="box"><p class="muted">Cargando tu comunidad de SentinelBan...</p></div>';
+  if (!getSbToken()) { renderSbLogin(); return; }
+  try { renderSbPortal(await sbApi('/v1/cheatsweep/portal')); }
+  catch (e) {
+    if (e.status === 401) { setSbToken(''); renderSbLogin('Tu sesión venció. Entrá de nuevo.'); }
+    else $('view').innerHTML = '<div class="box apistate bad"><b style="color:#f44336">❌ ' + esc(e.message) + '</b><p class="muted">No pude hablar con la nube de SentinelBan (' + esc(SB_URL) + ').</p></div>';
+  }
+}
+function renderSbLogin(msg) {
+  $('view').innerHTML = `
+    <div class="hero">
+      <h1>🏰 Mi comunidad</h1>
+      <p>Entrá con tu cuenta de <b>SentinelBan</b> para ver la zona privada de tu comunidad: plan, servidores y las funciones de CheatSweep habilitadas. La parte pública de la web no necesita cuenta.</p>
+    </div>
+    <form class="box" id="sblogin" style="max-width:440px">
+      ${msg ? '<p style="color:#ffb74d">' + esc(msg) + '</p>' : ''}
+      <label class="fld">Email<input type="email" id="sbemail" placeholder="tu@correo.com" autocomplete="username"></label>
+      <label class="fld">Contraseña<input type="password" id="sbpass" placeholder="••••••••" autocomplete="current-password"></label>
+      <button>🔓 Entrar</button>
+      <p class="muted" id="sbmsg"></p>
+      <p class="muted">¿No tenés cuenta? Creala en <a href="${SB_URL}/panel/" target="_blank" rel="noopener">SentinelBan</a>.</p>
+    </form>`;
+  $('sblogin').onsubmit = async e => {
+    e.preventDefault();
+    const m = $('sbmsg'); m.textContent = 'Entrando...';
+    try {
+      const r = await sbApi('/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: $('sbemail').value.trim(), password: $('sbpass').value }) });
+      if (!r.token) { m.textContent = '❌ Esa forma de acceso no sirve para la web.'; return; }
+      setSbToken(r.token); viewCommunity();
+    } catch (err) { m.textContent = '❌ ' + err.message; }
+  };
+}
+function renderSbPortal(p) {
+  const srv = p.servers || [];
+  const max = (p.max_servers == null ? '∞' : p.max_servers);
+  const on = !!p.unlocked;
+  $('view').innerHTML = `
+    <div class="hero">
+      <h1>🏰 ${esc(p.community.name)}</h1>
+      <p>Hola <b>${esc(p.nick || p.role)}</b> · entraste con tu cuenta de SentinelBan.</p>
+      <div class="hero-actions"><a class="soft" id="sblogout" href="#/comunidad">Cerrar sesión</a></div>
+    </div>
+    <div class="cards">
+      <div class="card"><b>${esc(p.plan_label || p.plan)}</b><span>Plan</span></div>
+      <div class="card"><b>${on ? '✅ Habilitado' : '⛔ Bloqueado'}</b><span>CheatSweep</span></div>
+      <div class="card"><b>${srv.length}/${esc(max)}</b><span>Servidores</span></div>
+    </div>
+    <div class="box${on ? '' : ' apistate warn'}">
+      ${on ? '🟢 CheatSweep está <b>habilitado</b> para tu comunidad.' : '<b style="color:#ff9800">⚠️ CheatSweep está bloqueado.</b> Activá el plan de tu comunidad en SentinelBan para habilitarlo.'}
+    </div>
+    <h2>🖥️ Servidores de la comunidad</h2>
+    <div class="box"><div class="tablewrap">${srv.length
+      ? '<table class="list"><tr><th>#</th><th>Servidor</th><th>Región</th><th>Estado</th></tr>' + srv.map(s =>
+        '<tr><td>' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.region || '—') + '</td><td>' + (s.active ? '✅ Activo' : '⛔ Inactivo') + '</td></tr>').join('') + '</table>'
+      : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>`;
+  $('sblogout').onclick = e => { e.preventDefault(); setSbToken(''); renderSbLogin('Cerraste sesión.'); };
+}
+
 // ------------------------------------------------------------------ rutas
 function setNav(active) { document.querySelectorAll('.top nav a').forEach(a => { a.className = (a.id === active) ? 'on' : ''; }); }
 function route() {
@@ -442,6 +522,7 @@ function route() {
   if ((m = h.match(/^\/report\/(\d+)$/))) { setNav(''); viewReport(+m[1]); }
   else if ((m = h.match(/^\/jugador\/(.+)$/))) { setNav(''); viewPlayer(m[1]); }
   else if (h === '/admin') { setNav('nav-admin'); viewAdmin(); }
+  else if (h === '/comunidad') { setNav('nav-comunidad'); viewCommunity(); }
   else if (h === '/escaneos') { setNav('nav-scans'); viewScans(); }
   else if (h === '/stats') { setNav('nav-stats'); viewStats(); }
   else if (h === '/limpiar') { setNav('nav-clean'); viewClean(); }
