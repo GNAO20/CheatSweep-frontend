@@ -147,18 +147,31 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .admpane { display: none; }
 .admpane.on { display: block; }
 .admpane > .box:last-child { margin-bottom: 0; }
+/* Portada (Inicio): bienvenida y accesos rapidos, asi el visitante sabe donde esta parado */
+.hero { background: linear-gradient(135deg, rgba(46,125,50,.30), rgba(18,23,32,.88) 62%); border: 1px solid rgba(76,175,80,.45); border-radius: 6px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
+.hero h1 { color: #fff; font-size: 1.55em; margin-bottom: 6px; }
+.hero p { color: #c5cedb; line-height: 1.5; max-width: 760px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.hero-actions a { background: #2e7d32; color: #fff; padding: 9px 16px; border-radius: 4px; font-weight: 600; font-size: .92em; }
+.hero-actions a:hover { background: #388e3c; text-decoration: none; }
+.hero-actions a.soft { background: #232b38; color: #d8dee9; }
+.hero-actions a.soft:hover { background: #2c3646; }
+.legend-line { margin: 10px 2px 0; font-size: .85em; color: #8b96a8; }
+/* Separador del menu superior: agrupa "mirar" (reportes/escaneos/stats) de "hacer" (limpiar/solicitar/admin) */
+.navsep { align-self: center; width: 1px; height: 20px; background: #2c3646; }
 </style>
 </head>
 <body>
 <div class="top">
   <span class="logo">🛡️ CheatSweep</span>
   <nav>
-    <a href="#/" id="nav-home">Reportes</a>
-    <a href="#/escaneos" id="nav-scans">Escaneos</a>
-    <a href="#/stats" id="nav-stats">Estadísticas</a>
-    <a href="#/limpiar" id="nav-clean">Limpiar PC</a>
-    <a href="#/solicitar" id="nav-req">Solicitar borrado</a>
-    <a href="#/admin" id="nav-admin">Admin</a>
+    <a href="#/" id="nav-home">🏠 Inicio</a>
+    <a href="#/escaneos" id="nav-scans">🧾 Escaneos</a>
+    <a href="#/stats" id="nav-stats">📊 Estadísticas</a>
+    <span class="navsep" aria-hidden="true"></span>
+    <a href="#/limpiar" id="nav-clean">🧹 Cómo limpiar</a>
+    <a href="#/solicitar" id="nav-req">🗑️ Solicitar borrado</a>
+    <a href="#/admin" id="nav-admin">🔒 Admin</a>
   </nav>
   <span class="visits" id="visits" title="Visitas a la web">👁️ <b>—</b></span>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
@@ -172,6 +185,12 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 <footer class="sitefoot">
   <div class="wrap">
     <nav class="footnav">
+      <a href="#/">🏠 Inicio</a>
+      <a href="#/escaneos">🧾 Escaneos</a>
+      <a href="#/stats">📊 Estadísticas</a>
+      <a href="#/limpiar">🧹 Cómo limpiar tu PC</a>
+      <a href="#/solicitar">🗑️ Solicitar borrado</a>
+      <a href="#/guardados">📴 Informes guardados</a>
       <a href="#/licencia">📄 Acuerdo de licencia</a>
       <a href="#/privacidad">🔒 Política de privacidad</a>
       <a href="#/soporte">🛠️ Soporte</a>
@@ -444,8 +463,16 @@ document.querySelectorAll('.top nav a').forEach(a => {
 // ------------------------------------------------------------------ inicio: buscador + lista
 function viewHome() {
   $('view').innerHTML = `
+    <div class="hero">
+      <h1>🛡️ Centro de reportes CheatSweep</h1>
+      <p>CheatSweep es un escáner anti-cheat para CS 1.6 y Minecraft. Acá podés <b>buscar un jugador</b> o un informe y ver qué encontró el programa en su PC. Los informes los sube el propio programa de cada jugador.</p>
+      <div class="hero-actions">
+        <a href="#/escaneos">🧾 Ver todos los escaneos</a>
+        <a class="soft" href="#/stats">📊 Estadísticas</a>
+        <a class="soft" href="#/limpiar">🧹 Cómo limpiar mi PC</a>
+      </div>
+    </div>
     <div class="box apistate" id="apistate"><span class="muted">Conectando con la API (si estaba dormida puede tardar hasta ~2 min; reintenta solo)...</span></div>
-    <div class="cards" id="cards"></div>
     ${adminClearBar('reports')}
     <form class="box search" id="searchform">
       <input type="text" id="q" placeholder="Buscar por nick, servidor, PC o número de reporte" value="${esc(search.q)}">
@@ -453,6 +480,9 @@ function viewHome() {
       <select id="status"><option value="">Todos los estados</option><option value="clean">Limpio</option><option value="suspect">Sospechoso</option><option value="cheats">Cheats encontrados</option></select>
       <button>🔎 Buscar</button>
     </form>
+    <p class="legend-line">Estados de un informe: ✅ Limpio · ⚠️ Sospechoso · ❌ Cheats encontrados</p>
+    <div class="cards" id="cards"></div>
+    <h2>📋 Informes</h2>
     <div class="box"><div class="tablewrap" id="list"><p class="muted">Cargando...</p></div><div class="pager" id="pager"></div></div>`;
   $('kind').value = search.kind; $('status').value = search.status;
   $('searchform').onsubmit = e => {
@@ -467,20 +497,24 @@ function viewHome() {
 
 async function loadStatus() {
   const id = routeId;
+  const box = $('apistate');
   try {
     const [h, s] = await Promise.all([api('/api/health'), api('/api/public/stats')]);
     if (id !== routeId) return;
-    const warn = !h.persistent_storage;
-    $('apistate').className = 'box apistate ' + (warn ? 'warn' : 'ok');
-    $('apistate').innerHTML = warn
-      ? '<b style="color:#ff9800">⚠️ La API NO está guardando en una base permanente.</b> Los reportes se van a borrar solos cuando Render reinicie o duerma el servicio. Falta cargar <code>DATABASE_URL</code> en Render (ver README).'
-      : `<b style="color:#4caf50">✅ API online</b> <span class="muted">- base de datos: ${esc(h.storage)} (permanente)</span>`;
     $('cards').innerHTML = [['Reportes', s.total], ['Escaneos', s.scans], ['Vigilancias', s.watches + (s.live_now ? ' (' + s.live_now + ' en vivo)' : '')],
       ['Con cheats', s.cheats], ['Jugadores', s.players]].map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+    // Si la API anda bien NO mostramos el cartel tecnico (no hace falta que el visitante vea nada raro);
+    // el aviso aparece solo si hay un problema real.
+    if (!h.persistent_storage) {
+      box.hidden = false;
+      box.className = 'box apistate warn';
+      box.innerHTML = '<b style="color:#ff9800">⚠️ La API NO está guardando en una base permanente.</b> Los reportes se van a borrar solos cuando Render reinicie o duerma el servicio. Falta cargar <code>DATABASE_URL</code> en Render (ver README).';
+    } else { box.hidden = true; box.innerHTML = ''; }
   } catch (e) {
     if (id !== routeId) return;
-    $('apistate').className = 'box apistate bad';
-    $('apistate').innerHTML = '<b style="color:#f44336">❌ ' + esc(e.message) + '</b>';
+    box.hidden = false;
+    box.className = 'box apistate bad';
+    box.innerHTML = '<b style="color:#f44336">❌ ' + esc(e.message) + '</b>';
   }
 }
 
