@@ -442,6 +442,8 @@ const SB_URL = 'https://sentinelban.duckdns.org';
 const SB_TOKEN_KEY = 'cheatsweep_sb_token';
 const getSbToken = () => { try { return localStorage.getItem(SB_TOKEN_KEY) || ''; } catch (e) { return ''; } };
 const setSbToken = t => { try { t ? localStorage.setItem(SB_TOKEN_KEY, t) : localStorage.removeItem(SB_TOKEN_KEY); return true; } catch (e) { return false; } };
+// Etiqueta linda para el rol con el que se entra a la zona privada.
+const SB_ROLE_LABELS = { owner: '👑 Dueño', admin: '👑 Admin', mod: '🛡️ Moderador', staff: '🎫 Staff' };
 async function sbApi(path, opts) {
   opts = opts || {};
   const headers = Object.assign({}, opts.headers || {});
@@ -488,12 +490,12 @@ function renderSbLogin(msg) {
 }
 function renderSbPortal(p) {
   const srv = p.servers || [];
-  const max = (p.max_servers == null ? '∞' : p.max_servers);
+  const max = (p.max_servers == null || p.max_servers <= 0) ? '∞' : p.max_servers;
   const on = !!p.unlocked;
   $('view').innerHTML = `
     <div class="hero">
       <h1>🏰 ${esc(p.community.name)}</h1>
-      <p>Hola <b>${esc(p.nick || p.role)}</b> · entraste con tu cuenta de SentinelBan.</p>
+      <p>Hola <b>${esc(p.nick || p.role)}</b> · ${esc(SB_ROLE_LABELS[p.role] || 'Miembro')} de tu comunidad en SentinelBan.</p>
       <div class="hero-actions"><a class="soft" id="sblogout" href="#/comunidad">Cerrar sesión</a></div>
     </div>
     <div class="cards">
