@@ -156,6 +156,9 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .hero-actions a:hover { background: #388e3c; text-decoration: none; }
 .hero-actions a.soft { background: #232b38; color: #d8dee9; }
 .hero-actions a.soft:hover { background: #2c3646; }
+/* Boton/anchor "soft": variante oscura y neutra (solapa plegable, acciones suaves) */
+.soft { background: #232b38; color: #d8dee9; border: 1px solid #2c3646; }
+.soft:hover { background: #2c3646; }
 .legend-line { margin: 10px 2px 0; font-size: .85em; color: #8b96a8; }
 /* Separador del menu superior: agrupa "mirar" (reportes/escaneos/stats) de "hacer" (limpiar/solicitar/admin) */
 .navsep { align-self: center; width: 1px; height: 20px; background: #2c3646; }
@@ -492,6 +495,32 @@ function renderSbLogin(msg) {
     } catch (err) { m.textContent = '❌ ' + err.message; }
   };
 }
+// Explicacion plegable (solapa) de que hay en el apartado comunidad y para que sirve cada cosa.
+function renderCommunityHelp() {
+  return `
+    <div class="box">
+      <button class="soft" id="cfgtoggle" type="button" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <span>ℹ️ ¿Cómo funciona esta sección?</span><span id="cfgcaret" class="muted">▸</span>
+      </button>
+      <div id="cfgbody" style="display:none;margin-top:12px;line-height:1.65">
+        <p class="muted">Todo lo que ves acá es <b>privado de tu comunidad</b>: las demás comunidades no ven tus datos.</p>
+        <ul style="margin:8px 0 4px 18px;padding:0">
+          <li><b>Plan</b>: el abono mensual de tu comunidad. Define cuántos servidores podés tener y si CheatSweep queda habilitado.</li>
+          <li><b>CheatSweep (Habilitado / Bloqueado)</b>: con el plan al día la protección se enciende; si está vencido, se bloquea hasta renovar.</li>
+          <li><b>Servidores (n/máx)</b>: cuántos servidores propios tenés y el tope de tu plan (<b>∞</b> = sin límite). Cada servidor se autentica con su propia API key.</li>
+          <li><b>Región / Estado</b>: de dónde reporta cada servidor y si está mandando datos (Activo) o no (Inactivo).</li>
+        </ul>
+        <p style="margin:12px 0 0"><b>🌐 Federación de firmas (opt-in)</b> — compartir detecciones con otras comunidades:</p>
+        <ul style="margin:8px 0 0 18px;padding:0">
+          <li><b>Entrar a la federación</b>: te sumás (o te salís) de forma voluntaria. Mientras no entres, no compartís ni ves nada de otros.</li>
+          <li><b>Compartir</b>: publicás una detección del catálogo para las demás, con la acción sugerida (Registrar / Expulsar / Banear).</li>
+          <li><b>Tus firmas compartidas</b>: lo que publicaste; <b>Quitar</b> la saca de circulación.</li>
+          <li><b>Firmas de otras comunidades</b>: lo que publicaron las demás; <b>Importar</b> la suma a tu comunidad (queda "Importada ✓") y volver a tocar la deshace.</li>
+          <li>Es <b>recíproco</b>: solo ves firmas de comunidades que también entraron. Solo el <b>dueño</b> puede gestionarlo.</li>
+        </ul>
+      </div>
+    </div>`;
+}
 function renderSbPortal(p, fed) {
   const srv = p.servers || [];
   const max = (p.max_servers == null || p.max_servers <= 0) ? '∞' : p.max_servers;
@@ -502,6 +531,7 @@ function renderSbPortal(p, fed) {
       <p>Hola <b>${esc(p.nick || p.role)}</b> · ${esc(SB_ROLE_LABELS[p.role] || 'Miembro')} de tu comunidad en SentinelBan.</p>
       <div class="hero-actions"><a class="soft" id="sblogout" href="#/comunidad">Cerrar sesión</a></div>
     </div>
+    ${renderCommunityHelp()}
     <div class="cards">
       <div class="card"><b>${esc(p.plan_label || p.plan)}</b><span>Plan</span></div>
       <div class="card"><b>${on ? '✅ Habilitado' : '⛔ Bloqueado'}</b><span>CheatSweep</span></div>
@@ -517,6 +547,13 @@ function renderSbPortal(p, fed) {
       : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>
     ${renderFederation(fed)}`;
   $('sblogout').onclick = e => { e.preventDefault(); setSbToken(''); renderSbLogin('Cerraste sesión.'); };
+  const cfg = $('cfgtoggle');
+  if (cfg) cfg.onclick = () => {
+    const body = $('cfgbody'), caret = $('cfgcaret');
+    const open = body.style.display === 'none';
+    body.style.display = open ? 'block' : 'none';
+    caret.textContent = open ? '▾' : '▸';
+  };
   bindFederation(fed);
 }
 const FED_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
