@@ -468,7 +468,8 @@ async function viewCommunity() {
     return;
   }
   let fed = null; try { fed = await sbApi('/v1/federation'); } catch (e) { }
-  renderSbPortal(portal, fed);
+  let sigs = null; try { sigs = await sbApi('/v1/signatures'); } catch (e) { }
+  renderSbPortal(portal, fed, sigs);
 }
 function renderSbLogin(msg) {
   $('view').innerHTML = `
@@ -533,7 +534,7 @@ function renderCommunityHelp() {
       </div>
     </div>`;
 }
-function renderSbPortal(p, fed) {
+function renderSbPortal(p, fed, sigs) {
   const srv = p.servers || [];
   const max = (p.max_servers == null || p.max_servers <= 0) ? '∞' : p.max_servers;
   const on = !!p.unlocked;
@@ -557,6 +558,7 @@ function renderSbPortal(p, fed) {
       ? '<table class="list"><tr><th>#</th><th>Servidor</th><th>Región</th><th>Estado</th></tr>' + srv.map(s =>
         '<tr><td>' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.region || '—') + '</td><td>' + (s.active ? '✅ Activo' : '⛔ Inactivo') + '</td></tr>').join('') + '</table>'
       : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>
+    ${renderSignatures(sigs)}
     ${renderFederation(fed)}`;
   $('sblogout').onclick = e => { e.preventDefault(); setSbToken(''); renderSbLogin('Cerraste sesión.'); };
   const cfg = $('cfgtoggle');
@@ -567,6 +569,7 @@ function renderSbPortal(p, fed) {
     caret.textContent = open ? '▾' : '▸';
   };
   bindFederation(fed);
+  bindSignatures(sigs);
 }
 const FED_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
 function renderFederation(fed) {
@@ -620,6 +623,47 @@ function bindFederation(fed) {
   document.querySelectorAll('[data-unshare]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/share/' + el.dataset.unshare, { method: 'DELETE' }); viewCommunity(); }));
   document.querySelectorAll('[data-import]').forEach(el => el.onclick = () => run(async () => { await jpost('/v1/federation/import', { share_id: +el.dataset.import }); viewCommunity(); }));
   document.querySelectorAll('[data-unimport]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/import/' + el.dataset.unimport, { method: 'DELETE' }); viewCommunity(); }));
+}
+const SIG_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
+function renderSignatures(sigs) {
+  if (!sigs) return '';
+  const head = '<h2>🛡️ Firmas activas <span class="muted">(motor CheatSweep)</span></h2>';
+  if (!sigs.plan_active) {
+    return head + '<div class="box apistate warn">Necesitás un <b>plan activo</b> para vigilar firmas del catálogo en tus servidores.</div>';
+  }
+  const cats = sigs.categories || {}, list = sigs.signatures || [];
+  const on = list.filter(s => s.enabled).length;
+  const acts = ['log', 'kick', 'ban'];
+  const rows = list.map(s => {
+    const actSel = '<select data-sigact="' + esc(s.id) + '">' + acts.map(a =>
+      '<option value="' + a + '"' + (a === (s.my_action || s.action) ? ' selected' : '') + '>' + esc(SIG_ACTION_LABELS[a]) + '</option>').join('') + '</select>';
+    const btn = sigs.can_manage
+      ? '<button class="' + (s.enabled ? 'soft' : '') + '" type="button" data-sigtoggle="' + esc(s.id) + '" data-sigenabled="' + (s.enabled ? '1' : '0') + '">' + (s.enabled ? 'Pausar' : 'Activar') + '</button>'
+      : (s.enabled ? '✅ Activa' : '—');
+    return '<tr><td><b>' + esc(s.name) + '</b>' + (s.imported ? ' <span class="muted">· importada</span>' : '') + '</td><td>' + esc(cats[s.category] || s.category) + '</td><td>' + esc(String(s.severity)) + '</td><td>' + (sigs.can_manage ? actSel : esc(SIG_ACTION_LABELS[s.my_action] || s.my_action)) + '</td><td>' + btn + '</td></tr>';
+  }).join('');
+  return head + '<div class="box">' +
+    '<p class="muted">Elegí qué patrones vigila tu agente y con qué acción al detectarlos. <b>Activas: ' + on + '/' + list.length + '</b>.</p>' +
+    (sigs.can_manage ? '' : '<p class="muted">Solo el dueño puede activar o cambiar firmas.</p>') +
+    '<div class="tablewrap"><table class="list"><tr><th>Firma</th><th>Categoría</th><th>Sev.</th><th>Acción</th><th></th></tr>' + rows + '</table></div>' +
+    '<p class="muted" id="sigmsg"></p></div>';
+}
+function bindSignatures(sigs) {
+  if (!sigs || !sigs.can_manage) return;
+  const msg = $('sigmsg');
+  const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); viewCommunity(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
+  const jpost = (path, body) => sbApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const selectFor = id => Array.prototype.find.call(document.querySelectorAll('[data-sigact]'), el => el.dataset.sigact === id);
+  document.querySelectorAll('[data-sigtoggle]').forEach(el => el.onclick = () => run(async () => {
+    const id = el.dataset.sigtoggle;
+    if (el.dataset.sigenabled === '1') { await sbApi('/v1/signatures/' + encodeURIComponent(id), { method: 'DELETE' }); }
+    else { const sel = selectFor(id); await jpost('/v1/signatures', { signature_id: id, action: sel ? sel.value : undefined }); }
+  }));
+  document.querySelectorAll('[data-sigact]').forEach(sel => sel.onchange = () => {
+    const id = sel.dataset.sigact;
+    const btn = Array.prototype.find.call(document.querySelectorAll('[data-sigtoggle]'), el => el.dataset.sigtoggle === id);
+    if (btn && btn.dataset.sigenabled === '1') run(async () => { await jpost('/v1/signatures', { signature_id: id, action: sel.value }); });
+  });
 }
 
 // ------------------------------------------------------------------ rutas
