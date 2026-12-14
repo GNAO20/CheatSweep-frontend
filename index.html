@@ -39,6 +39,12 @@ table.list { width: 100%; border-collapse: collapse; }
 table.list th { text-align: left; color: #8b96a8; font-weight: 600; font-size: .85em; text-transform: uppercase; padding: 8px; border-bottom: 1px solid #232b38; }
 table.list td { padding: 9px 8px; border-bottom: 1px solid #1a212c; } table.list tr:hover td { background: #161c26; }
 .tablewrap { overflow-x: auto; }
+/* Tabla de hallazgos revisados: que las columnas entren sin cortarse (Hallazgo es la que se estira y envuelve). */
+.revtable { font-size: .92em; }
+.revtable td, .revtable th { vertical-align: top; }
+.revtable .nowrap { white-space: nowrap; }
+.revtable .hall div { word-break: break-word; }
+.revtable code { word-break: break-all; }
 .badge { display: inline-block; padding: 2px 9px; border-radius: 3px; font-size: .8em; font-weight: 600; }
 .badge.ok { background: #1b5e20; color: #c8e6c9; } .badge.warn { background: #7a4a00; color: #ffe0b2; } .badge.bad { background: #8e1b1b; color: #ffcdd2; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: .75em; background: #232b38; color: #aab4c3; margin-right: 6px; }
@@ -238,6 +244,24 @@ const rvReviewedHtml = (rev, d) => {
 };
 const getKey = () => { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } };
 const setKey = k => { try { localStorage.setItem(KEY_NAME, k); return true; } catch (e) { return false; } };
+// Cache LOCAL del veredicto de cada hallazgo (clave: regla|archivo|titulo). Apenas marcás "Es hack" o
+// "Falso positivo" guardamos la decision en el navegador, asi el voto NO vuelve a pedirse al recargar
+// aunque la API todavia no devuelva la review. Si la API si la devuelve, esa manda (va primero).
+const RVCACHE_KEY = 'cheatsweep_reviews';
+function rvCacheAll() { try { return JSON.parse(localStorage.getItem(RVCACHE_KEY) || '{}'); } catch (e) { return {}; } }
+function rvCachePut(rule, name, title, rev) {
+  if (!rev || !rev.verdict) return;
+  try {
+    const m = rvCacheAll();
+    m[rvKey(rule, name, title)] = { rule: rule || '', name: name || '', title: title || '', verdict: rev.verdict,
+      created_by: rev.created_by || '', reviewer_role: rev.reviewer_role || '', rid: rev.rid || 0,
+      approved: rev.approved !== false, created: rev.created || '' };
+    localStorage.setItem(RVCACHE_KEY, JSON.stringify(m));
+  } catch (e) { }
+}
+function rvCacheDrop(rule, name, title) {
+  try { const m = rvCacheAll(); delete m[rvKey(rule, name, title)]; localStorage.setItem(RVCACHE_KEY, JSON.stringify(m)); } catch (e) { }
+}
 
 // La API vive en Render (plan gratis) y, dormida, puede tardar ~90-100 s en arrancar. Por eso el
 // timeout es amplio y los pedidos se reintentan solos cuando la API todavia no atendio.
@@ -524,6 +548,10 @@ function reportHtml(r, live, offline, player, prev) {
     // Reviews ya guardadas (solo llegan si sos admin): para NO volver a pedir el voto y mostrar quien lo marcó.
     const rvFound = {};
     ((r.reviews) || []).forEach(v => { rvFound[rvKey(v.rule, v.name, v.title)] = v; });
+    // Si la API (todavia) no devuelve una review, usamos la que este navegador ya guardo: asi el voto
+    // que elegiste se mantiene al recargar y NO se vuelve a pedir.
+    const rvCached = rvCacheAll();
+    Object.keys(rvCached).forEach(k => { if (!rvFound[k]) rvFound[k] = rvCached[k]; });
 
     // Agrupar hallazgos por severidad
     const groups = { critical: [], high: [], medium: [], low: [], info: [] };
@@ -1289,20 +1317,22 @@ function reviewsBlock(data) {
     const pend = r.verdict === 'fp' && r.approved === false;  // FP de un mod/admin esperando el OK del dueno
     const dec = pend ? '<span class="badge warn">⏳ FP pendiente</span>'
       : (r.verdict === 'hack' ? '<span class="badge bad">Hack ✅</span>' : '<span class="badge warn">Falso positivo ✖</span>');
+    const attrs = `data-rule="${esc(r.rule || '')}" data-name="${esc(r.name || '')}" data-title="${esc(r.title || '')}"`;
     const resolve = (pend && ADMIN.master)
-      ? `<button data-rvres="approve" data-rvresid="${r.rid}">✅ Aprobar</button> <button class="ghost" data-rvres="reject" data-rvresid="${r.rid}">✖ Es hack</button> ` : '';
+      ? `<button data-rvres="approve" data-rvresid="${r.rid}" ${attrs}>✅ Aprobar</button> <button class="ghost" data-rvres="reject" data-rvresid="${r.rid}" ${attrs}>✖ Es hack</button> ` : '';
     return `<tr>
-    <td>${dec}</td>
-    <td>${esc(r.name || '-')}</td><td class="muted">${esc(r.title || '-')}</td>
-    <td class="muted"><code>${esc((r.rule || '').slice(0, 30))}</code></td>
-    <td class="muted">${esc(r.severity || '-')}</td><td class="muted">${esc(r.nick || '-')}</td>
-    <td class="muted">${esc(r.created_by || '-')}${r.reviewer_role ? ' <span class="muted">(' + esc(RL[r.reviewer_role] || r.reviewer_role) + ')</span>' : ''}</td>
-    <td class="muted">${esc(when(r.created))}</td>
-    <td>${resolve}${can('review_delete') ? `<button class="danger" data-rvdel="${r.rid}">↩ Deshacer</button>` : ''}</td></tr>`;
+    <td class="nowrap">${dec}</td>
+    <td class="hall"><div>${esc(r.title || '-')}</div>
+      <div class="muted" style="font-size:.82em">${esc(r.name || '-')}${r.rule ? ' · <code>' + esc((r.rule || '').slice(0, 48)) + '</code>' : ''}</div></td>
+    <td class="muted nowrap">${esc(r.severity || '-')}</td>
+    <td class="muted nowrap">${esc(r.nick || '-')}</td>
+    <td class="muted">${esc(r.created_by || '-')}${r.reviewer_role ? ' <span class="muted">(' + esc(RL[r.reviewer_role] || r.reviewer_role) + ')</span>' : ''}
+      <div class="muted" style="font-size:.82em">${esc(when(r.created))}</div></td>
+    <td class="nowrap">${resolve}${can('review_delete') ? `<button class="danger" data-rvdel="${r.rid}" ${attrs}>↩ Deshacer</button>` : ''}</td></tr>`;
   };
   return `<div class="box tablewrap"><b>🔬 Hallazgos revisados</b> <span class="badge ${(data && (data.hacks || data.fps)) ? 'ok' : 'warn'}">${(data && data.hacks) || 0} hack · ${(data && data.fps) || 0} falso positivo</span>
     <p class="muted" style="margin:8px 0 10px">Cada hallazgo que marcás en un informe (✅ Es hack / ✖ Falso positivo) queda acá. Los <b>hacks</b> se suman automáticamente a la base de detecciones como firma y los <b>falsos positivos</b> se silencian solos en todos los escaneos. Ojo: un falso positivo marcado por un <b>moderador o admin</b> queda <b>⏳ pendiente</b> y recién silencia cuando el <b>dueño</b> lo aprueba (asi nadie encubre un hack marcándolo como falso positivo).${can('review_delete') ? ' "Deshacer" borra la decisión.' : ' Solo un admin puede deshacer una decisión.'}</p>
-    ${rev.length ? `<table class="list"><tr><th>Decisión</th><th>Archivo</th><th>Hallazgo</th><th>Regla</th><th>Gravedad</th><th>Nick</th><th>Revisó</th><th>Fecha</th><th></th></tr>` + rev.map(row).join('') + '</table>'
+    ${rev.length ? `<table class="list revtable"><tr><th>Decisión</th><th>Hallazgo</th><th>Gravedad</th><th>Nick</th><th>Revisó</th><th></th></tr>` + rev.map(row).join('') + '</table>'
       : '<p class="muted">Todavía no se revisaron hallazgos. Abrí un informe y usá los botones "Es hack" / "Falso positivo" en cada uno.</p>'}</div>`;
 }
 function adminsBlock(admins, servers) {
@@ -1412,6 +1442,7 @@ async function loadAdmin() {
       const sugcopy = g('data-sugcopy'), sug = g('data-sug'), sugact = g('data-sugact'), sugdel = g('data-sugdel');
       const adm = g('data-adm'), admact = g('data-admact'), admdel = g('data-admdel');
       const rvdel = g('data-rvdel'), rvres = g('data-rvres'), rvresid = g('data-rvresid');
+      const rvrule = g('data-rule'), rvname = g('data-name'), rvtitle = g('data-title');
       const srv = g('data-srv'), srvact = g('data-srvact'), srvrename = g('data-srvrename'), srvrn = g('data-srvrn'), srvdel = g('data-srvdel');
       const alertread = g('data-alertread'), alertdel = g('data-alertdel');
       const jh = { 'X-API-Key': key, 'Content-Type': 'application/json' };
@@ -1532,11 +1563,15 @@ async function loadAdmin() {
             : '¿Rechazar y marcarlo como HACK? Entra a la base de detecciones y NO se silencia.';
           if (!confirm(yes)) return;
           await api('/api/admin/reviews/' + rvresid + '/resolve', { method: 'POST', headers: jh, body: JSON.stringify({ action: rvres }) });
+          // Reflejamos la decision en la cache local para que el informe muestre el voto ya resuelto.
+          rvCachePut(rvrule, rvname, rvtitle, { verdict: rvres === 'approve' ? 'fp' : 'hack', approved: true,
+            created_by: ADMIN.name || 'Administrador principal', reviewer_role: ADMIN.role || '' });
           loadAdmin();
         }
         else if (rvdel) {
           if (!confirm('¿Deshacer esta decisión? El hallazgo vuelve a aparecer en los escaneos.')) return;
           await api('/api/admin/reviews/' + rvdel, { method: 'DELETE', headers: { 'X-API-Key': key } });
+          rvCacheDrop(rvrule, rvname, rvtitle);
           loadAdmin();
         }
       } catch (err) { alert(err.message); }
@@ -1601,10 +1636,14 @@ $('view').onclick = async e => {
     report_num: Number(btn.getAttribute('data-num')) || 0 };
   btn.disabled = true;
   try {
-    await api('/api/admin/reviews', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await api('/api/admin/reviews', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     // Queda marcado QUIEN lo decidio (tu nick + rol) y deja el boton para cambiar el voto: no se vuelve a pedir.
+    // Ademas lo guardamos en el navegador, asi al recargar la eleccion se mantiene aunque la API no lo devuelva.
+    const rev = { verdict: body.verdict, created_by: ADMIN.name || 'Administrador principal',
+      reviewer_role: ADMIN.role || '', rid: res && res.rid, approved: res ? res.approved : true };
+    rvCachePut(body.rule, body.name, body.title, rev);
     const box = btn.closest('.rv-actions');
-    if (box) box.innerHTML = rvReviewedHtml({ verdict: body.verdict, created_by: ADMIN.name || 'Administrador principal', reviewer_role: ADMIN.role || '' }, btn.dataset);
+    if (box) box.innerHTML = rvReviewedHtml(rev, btn.dataset);
   } catch (err) { btn.disabled = false; alert(err.message); }
 };
 
