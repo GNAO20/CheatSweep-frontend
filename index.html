@@ -652,17 +652,17 @@ function renderProfiles(profs) {
   const profOpts = all.map(p => '<option value="' + p.id + '"' + (p.id === prof.id ? ' selected' : '') + '>' + esc(p.name) + (p.is_default ? ' · predeterminado' : '') + '</option>').join('');
   const list = (prof && prof.signatures) || [];
   const on = list.filter(s => s.enabled).length;
-  const det = list.filter(s => s.agent).length;
+  const det = list.filter(s => s.detector === 'agent').length;
+  const scanned = list.filter(s => s.detector === 'scan').length;
   const users = ((prof && prof.server_ids) || []).length;
-  // El agente 0.7.0 mide modos, cadencia, bhop, strafe, scripts, aim, pared y
-  // exploits de mapa. El resto del catalogo (artefactos y firmas que dependen del
-  // cliente) son objetivos: la regla existe pero el agente aun no la evalua, asi que
-  // activarla no sanciona a nadie todavia.
-  const detBadge = s => s.agent
-    ? '<span class="badge ok" title="El agente 0.7.0 mide esta firma: al activarla, detecta y sanciona solo.">agente 0.7.0</span>'
-    : (s.kind === 'artifact'
-      ? '<span class="badge warn" title="Necesita ver el cliente (disco, ventana o modulo), algo que un plugin de servidor no puede: no dispara sin un componente cliente.">requiere cliente</span>'
-      : '<span class="badge warn" title="Regla definida, pero el agente 0.7.0 todavia no la mide: activarla no dispara nada.">sin detector</span>');
+  // Dos puertas: el agente corre en el servidor y mide las firmas conductuales;
+  // el escaner CheatSweep corre en la PC del jugador y mide los artefactos
+  // (procesos, modulos, ventanas, hashes) que un plugin de servidor no puede ver.
+  const detBadge = s => s.detector === 'agent'
+    ? '<span class="badge ok" title="El agente 0.8.0 mide esta firma en el servidor: al activarla, detecta y sanciona solo.">agente 0.8.0</span>'
+    : (s.detector === 'scan'
+      ? '<span class="badge ok" title="La mide el escaner CheatSweep en la PC del jugador (procesos, modulos, ventanas, hashes). Carga el valor real y el escaner la detecta.">escaner</span>'
+      : '<span class="badge warn" title="Regla definida, pero todavia sin detector: activarla no dispara nada.">sin detector</span>');
   const rows = list.map(s => {
     const actSel = '<select data-profaction="' + esc(s.id) + '">' + acts.map(a =>
       '<option value="' + a + '"' + (a === (s.my_action || s.action) ? ' selected' : '') + '>' + esc(SIG_ACTION_LABELS[a]) + '</option>').join('') + '</select>';
@@ -687,8 +687,8 @@ function renderProfiles(profs) {
       <p class="muted" id="profmsg"></p>
     </div>
     <div class="box">
-      <p class="muted">Perfil <b>${esc(prof.name)}</b>${prof.is_default ? ' <span class="muted">(predeterminado)</span>' : ''} · lo usan <b>${users}</b> servidor(es) · firmas activas: <b>${on}/${list.length}</b> · el agente 0.7.0 mide <b>${det}</b>.</p>
-      <p class="muted">El agente corre <b>en el servidor</b> y hoy solo mide las firmas marcadas <span class="badge ok">agente 0.7.0</span>. Las de <span class="badge warn">sin detector</span> quedan guardadas para cuando el agente las sume, y las de <span class="badge warn">requiere cliente</span> necesitan un componente en la PC del jugador. Hoy, activar esas dos últimas <b>no sanciona a nadie</b>.</p>
+      <p class="muted">Perfil <b>${esc(prof.name)}</b>${prof.is_default ? ' <span class="muted">(predeterminado)</span>' : ''} · lo usan <b>${users}</b> servidor(es) · firmas activas: <b>${on}/${list.length}</b> · agente <b>${det}</b> · escáner <b>${scanned}</b>.</p>
+      <p class="muted">Dos puertas: el <b>agente</b> corre en el servidor y mide las firmas <span class="badge ok">agente 0.8.0</span>; el <b>escáner CheatSweep</b> corre en la PC del jugador y mide las <span class="badge ok">escaner</span> (artefactos: hashes, módulos, ventanas). Con las dos, todo el catálogo queda cubierto: activar cualquiera ya detecta.</p>
       <div class="tablewrap"><table class="list"><tr><th>Firma</th><th>Categoría</th><th>Sev.</th><th>Detector</th><th>Acción</th><th></th></tr>${rows}</table></div>
     </div>`;
 }
