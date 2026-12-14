@@ -468,8 +468,8 @@ async function viewCommunity() {
     return;
   }
   let fed = null; try { fed = await sbApi('/v1/federation'); } catch (e) { }
-  let sigs = null; try { sigs = await sbApi('/v1/signatures'); } catch (e) { }
-  renderSbPortal(portal, fed, sigs);
+  let profs = null; try { profs = await sbApi('/v1/profiles'); } catch (e) { }
+  renderSbPortal(portal, fed, profs);
 }
 function renderSbLogin(msg) {
   $('view').innerHTML = `
@@ -509,6 +509,7 @@ function renderCommunityHelp() {
           <li><b>Plan</b>: el abono mensual de tu comunidad. Define cuántos servidores podés tener y si CheatSweep queda habilitado.</li>
           <li><b>CheatSweep (Habilitado / Bloqueado)</b>: con el plan al día la protección se enciende; si está vencido, se bloquea hasta renovar.</li>
           <li><b>Servidores (n/máx)</b>: cuántos servidores propios tenés y el tope de tu plan (<b>∞</b> = sin límite). Cada servidor se autentica con su propia API key.</li>
+          <li><b>Firmas por servidor</b>: acá elegís un servidor y qué <b>firmas</b> del catálogo vigila su agente y con qué <b>acción</b>. Podés armar <b>perfiles</b> con nombre y reutilizarlos en varios servidores (así no repetís la misma configuración). Los servidores sin perfil propio usan el <b>predeterminado</b>. Lo gestionan el <b>dueño o un admin</b>.</li>
           <li><b>Región / Estado</b>: de dónde reporta cada servidor y si está mandando datos (Activo) o no (Inactivo).</li>
         </ul>
         <p style="margin:12px 0 0"><b>📚 Catálogo de firmas</b> — de dónde sale lo que se comparte:</p>
@@ -534,7 +535,7 @@ function renderCommunityHelp() {
       </div>
     </div>`;
 }
-function renderSbPortal(p, fed, sigs) {
+function renderSbPortal(p, fed, profs) {
   const srv = p.servers || [];
   const max = (p.max_servers == null || p.max_servers <= 0) ? '∞' : p.max_servers;
   const on = !!p.unlocked;
@@ -558,7 +559,7 @@ function renderSbPortal(p, fed, sigs) {
       ? '<table class="list"><tr><th>#</th><th>Servidor</th><th>Región</th><th>Estado</th></tr>' + srv.map(s =>
         '<tr><td>' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.region || '—') + '</td><td>' + (s.active ? '✅ Activo' : '⛔ Inactivo') + '</td></tr>').join('') + '</table>'
       : '<p class="muted">Tu comunidad todavía no tiene servidores cargados.</p>'}</div></div>
-    ${renderSignatures(sigs)}
+    ${renderProfiles(profs)}
     ${renderFederation(fed)}`;
   $('sblogout').onclick = e => { e.preventDefault(); setSbToken(''); renderSbLogin('Cerraste sesión.'); };
   const cfg = $('cfgtoggle');
@@ -569,7 +570,7 @@ function renderSbPortal(p, fed, sigs) {
     caret.textContent = open ? '▾' : '▸';
   };
   bindFederation(fed);
-  bindSignatures(sigs);
+  bindProfiles(profs);
 }
 const FED_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
 function renderFederation(fed) {
@@ -625,44 +626,88 @@ function bindFederation(fed) {
   document.querySelectorAll('[data-unimport]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/import/' + el.dataset.unimport, { method: 'DELETE' }); viewCommunity(); }));
 }
 const SIG_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
-function renderSignatures(sigs) {
-  if (!sigs) return '';
-  const head = '<h2>🛡️ Firmas activas <span class="muted">(motor CheatSweep)</span></h2>';
-  if (!sigs.plan_active) {
+// Servidor elegido en la sección de firmas (se recuerda entre re-render para no perderlo).
+let sbProfileServer = 0;
+let sbProfileId = null;
+function renderProfiles(profs) {
+  if (!profs) return '';
+  const head = '<h2>🛡️ Firmas por servidor <span class="muted">(motor CheatSweep)</span></h2>';
+  if (!profs.plan_active) {
     return head + '<div class="box apistate warn">Necesitás un <b>plan activo</b> para vigilar firmas del catálogo en tus servidores.</div>';
   }
-  const cats = sigs.categories || {}, list = sigs.signatures || [];
-  const on = list.filter(s => s.enabled).length;
+  const servers = profs.servers || [], all = profs.profiles || [], cats = profs.categories || {};
+  if (!servers.length) {
+    return head + '<div class="box"><p class="muted">Todavía no cargaste servidores. Creá uno desde el panel de SentinelBan y volvé para asignarle firmas.</p></div>';
+  }
+  const srv = servers.filter(s => s.id === sbProfileServer)[0] || servers[0];
+  sbProfileServer = srv.id;
+  const prof = all.filter(p => p.id === srv.profile_id)[0] || all[0];
+  sbProfileId = prof ? prof.id : null;
   const acts = ['log', 'kick', 'ban'];
+  const srvOpts = servers.map(s => '<option value="' + s.id + '"' + (s.id === srv.id ? ' selected' : '') + '>' + esc(s.name) + (s.active ? '' : ' · inactivo') + '</option>').join('');
+  const profOpts = all.map(p => '<option value="' + p.id + '"' + (p.id === prof.id ? ' selected' : '') + '>' + esc(p.name) + (p.is_default ? ' · predeterminado' : '') + '</option>').join('');
+  const list = (prof && prof.signatures) || [];
+  const on = list.filter(s => s.enabled).length;
+  const users = ((prof && prof.server_ids) || []).length;
   const rows = list.map(s => {
-    const actSel = '<select data-sigact="' + esc(s.id) + '">' + acts.map(a =>
+    const actSel = '<select data-profaction="' + esc(s.id) + '">' + acts.map(a =>
       '<option value="' + a + '"' + (a === (s.my_action || s.action) ? ' selected' : '') + '>' + esc(SIG_ACTION_LABELS[a]) + '</option>').join('') + '</select>';
-    const btn = sigs.can_manage
-      ? '<button class="' + (s.enabled ? 'soft' : '') + '" type="button" data-sigtoggle="' + esc(s.id) + '" data-sigenabled="' + (s.enabled ? '1' : '0') + '">' + (s.enabled ? 'Pausar' : 'Activar') + '</button>'
+    const btn = profs.can_manage
+      ? '<button class="' + (s.enabled ? 'soft' : '') + '" type="button" data-proftoggle="' + esc(s.id) + '" data-profenabled="' + (s.enabled ? '1' : '0') + '">' + (s.enabled ? 'Pausar' : 'Activar') + '</button>'
       : (s.enabled ? '✅ Activa' : '—');
-    return '<tr><td><b>' + esc(s.name) + '</b>' + (s.imported ? ' <span class="muted">· importada</span>' : '') + '</td><td>' + esc(cats[s.category] || s.category) + '</td><td>' + esc(String(s.severity)) + '</td><td>' + (sigs.can_manage ? actSel : esc(SIG_ACTION_LABELS[s.my_action] || s.my_action)) + '</td><td>' + btn + '</td></tr>';
+    return '<tr><td><b>' + esc(s.name) + '</b>' + (s.imported ? ' <span class="muted">· importada</span>' : '') + '</td><td>' + esc(cats[s.category] || s.category) + '</td><td>' + esc(String(s.severity)) + '</td><td>' + (profs.can_manage ? actSel : esc(SIG_ACTION_LABELS[s.my_action] || s.my_action)) + '</td><td>' + btn + '</td></tr>';
   }).join('');
-  return head + '<div class="box">' +
-    '<p class="muted">Elegí qué patrones vigila tu agente y con qué acción al detectarlos. <b>Activas: ' + on + '/' + list.length + '</b>.</p>' +
-    (sigs.can_manage ? '' : '<p class="muted">Solo el dueño puede activar o cambiar firmas.</p>') +
-    '<div class="tablewrap"><table class="list"><tr><th>Firma</th><th>Categoría</th><th>Sev.</th><th>Acción</th><th></th></tr>' + rows + '</table></div>' +
-    '<p class="muted" id="sigmsg"></p></div>';
+  const manage = profs.can_manage ? `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <label class="fld">Servidor<select id="profsrv">${srvOpts}</select></label>
+      <label class="fld">Perfil que usa<select id="profsel">${profOpts}</select></label>
+      <label class="fld">Nuevo perfil<input id="profname" placeholder="Ej: Torneo sin habilidades"></label>
+      <button id="profcreate" type="button" class="soft">＋ Crear y asignar</button>
+      ${prof && !prof.is_default ? '<button id="profdel" type="button" class="soft">🗑 Borrar perfil</button>' : ''}
+    </div>` : '';
+  return head + `
+    <div class="box">
+      <p class="muted">Elegí un <b>servidor</b> y después qué firmas vigila su agente y con qué <b>acción</b>. Podés darle a cada servidor un perfil distinto; los que no tienen perfil propio usan el <b>predeterminado</b>. Reutilizá un mismo perfil en varios servidores para no repetir la configuración.</p>
+      ${manage}
+      ${profs.can_manage ? '' : '<p class="muted">Solo el dueño o un admin pueden gestionar las firmas.</p>'}
+      <p class="muted" id="profmsg"></p>
+    </div>
+    <div class="box">
+      <p class="muted">Perfil <b>${esc(prof.name)}</b>${prof.is_default ? ' <span class="muted">(predeterminado)</span>' : ''} · lo usan <b>${users}</b> servidor(es) · firmas activas: <b>${on}/${list.length}</b>.</p>
+      <div class="tablewrap"><table class="list"><tr><th>Firma</th><th>Categoría</th><th>Sev.</th><th>Acción</th><th></th></tr>${rows}</table></div>
+    </div>`;
 }
-function bindSignatures(sigs) {
-  if (!sigs || !sigs.can_manage) return;
-  const msg = $('sigmsg');
-  const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); viewCommunity(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
+function bindProfiles(profs) {
+  if (!profs) return;
+  const msg = $('profmsg');
+  const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
   const jpost = (path, body) => sbApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const selectFor = id => Array.prototype.find.call(document.querySelectorAll('[data-sigact]'), el => el.dataset.sigact === id);
-  document.querySelectorAll('[data-sigtoggle]').forEach(el => el.onclick = () => run(async () => {
-    const id = el.dataset.sigtoggle;
-    if (el.dataset.sigenabled === '1') { await sbApi('/v1/signatures/' + encodeURIComponent(id), { method: 'DELETE' }); }
-    else { const sel = selectFor(id); await jpost('/v1/signatures', { signature_id: id, action: sel ? sel.value : undefined }); }
+  const srvSel = $('profsrv');
+  if (srvSel) srvSel.onchange = () => { sbProfileServer = +srvSel.value; viewCommunity(); };
+  if (!profs.can_manage) return;
+  const profSel = $('profsel');
+  if (profSel) profSel.onchange = () => run(async () => { await jpost('/v1/servers/' + sbProfileServer + '/profile', { profile_id: +profSel.value }); viewCommunity(); });
+  const create = $('profcreate');
+  if (create) create.onclick = () => run(async () => {
+    const input = $('profname');
+    const name = ((input && input.value) || '').trim();
+    if (!name) { if (msg) msg.textContent = '❌ Poné un nombre para el perfil'; return; }
+    const p = await jpost('/v1/profiles', { name });
+    await jpost('/v1/servers/' + sbProfileServer + '/profile', { profile_id: p.id });
+    viewCommunity();
+  });
+  const del = $('profdel');
+  if (del) del.onclick = () => run(async () => { await sbApi('/v1/profiles/' + sbProfileId, { method: 'DELETE' }); viewCommunity(); });
+  const selectFor = id => Array.prototype.find.call(document.querySelectorAll('[data-profaction]'), el => el.dataset.profaction === id);
+  document.querySelectorAll('[data-proftoggle]').forEach(el => el.onclick = () => run(async () => {
+    const id = el.dataset.proftoggle;
+    if (el.dataset.profenabled === '1') { await sbApi('/v1/profiles/' + sbProfileId + '/signatures/' + encodeURIComponent(id), { method: 'DELETE' }); }
+    else { const sel = selectFor(id); await jpost('/v1/profiles/' + sbProfileId + '/signatures', { signature_id: id, action: sel ? sel.value : undefined }); }
   }));
-  document.querySelectorAll('[data-sigact]').forEach(sel => sel.onchange = () => {
-    const id = sel.dataset.sigact;
-    const btn = Array.prototype.find.call(document.querySelectorAll('[data-sigtoggle]'), el => el.dataset.sigtoggle === id);
-    if (btn && btn.dataset.sigenabled === '1') run(async () => { await jpost('/v1/signatures', { signature_id: id, action: sel.value }); });
+  document.querySelectorAll('[data-profaction]').forEach(sel => sel.onchange = () => {
+    const id = sel.dataset.profaction;
+    const btn = Array.prototype.find.call(document.querySelectorAll('[data-proftoggle]'), el => el.dataset.proftoggle === id);
+    if (btn && btn.dataset.profenabled === '1') run(async () => { await jpost('/v1/profiles/' + sbProfileId + '/signatures', { signature_id: id, action: sel.value }); });
   });
 }
 
