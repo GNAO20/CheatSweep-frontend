@@ -203,6 +203,10 @@
 
     {"id": "tool-tinytask", "name": "TinyTask (grabador de macros)", "kind": "macro", "severity": "low", "patterns": ["tinytask"]},
     {"id": "tool-macrorecorder", "name": "Grabador de macros", "kind": "macro", "severity": "low", "patterns": ["macrorecorder", "jitrecmacro"]},
-    {"id": "site-elitepvpers", "name": "ElitePvPers (foro de cheats)", "kind": "sitio", "severity": "low", "patterns": ["elitepvpers"], "contexts": ["file", "prefetch", "registry"]}
+    {"id": "site-elitepvpers", "name": "ElitePvPers (foro de cheats)", "kind": "sitio", "severity": "low", "patterns": ["elitepvpers"], "contexts": ["file", "prefetch", "registry"]},
+
+    {"id": "artifact-file-hash", "name": "Artefacto: hash de archivo de cheat (pillalo aunque le cambien el nombre). Hashes reales de oxWARE v1.0.6; suma los tuyos con --hash o desde la web.", "kind": "artifact", "severity": "high", "sha256": ["da1c8cde4ffb28cfa59a1077ad6a70d5fc6dec5271907eb3629014f9cedf624d", "ec2dc54f4ca54e7f5df085d96a9e60d41d1277460c7ba831e9786c555a3346ab", "aa777e5349e5658ee4966fd66b31e469fc653dd93bb34cb84cf8dd7cfbb67c89", "4fc77faff3f5d756285e6c77a7322d2fc0e11f299390c810be3b95b84e1c9ccf"]},
+    {"id": "artifact-module-name", "name": "Artefacto: modulo inyectado en el juego (DLL propia de un cheat: oxWARE/oxui, CSFhook)", "kind": "artifact", "severity": "high", "patterns": ["=oxui", "=csfhook", "=csfloader"], "contexts": ["module", "file"], "exts": [".dll", ".exe"]},
+    {"id": "artifact-overlay-window", "name": "Artefacto: ventana de menu/carga de un cheat (overlay sobre el juego)", "kind": "artifact", "severity": "medium", "patterns": ["=cheatmenu", "=aimbotmenu", "oxware loader"], "contexts": ["window"]}
   ]
 }
