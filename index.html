@@ -457,8 +457,8 @@ async function sbApi(path, opts) {
   if (!r.ok) { const err = new Error(body.detail || body.error || ('Error ' + r.status)); err.status = r.status; throw err; }
   return body;
 }
-async function viewCommunity() {
-  $('view').innerHTML = '<div class="box"><p class="muted">Cargando tu comunidad de SentinelBan...</p></div>';
+async function viewCommunity(quiet) {
+  if (quiet !== true) $('view').innerHTML = '<div class="box"><p class="muted">Cargando tu comunidad de SentinelBan...</p></div>';
   if (!getSbToken()) { renderSbLogin(); return; }
   let portal;
   try { portal = await sbApi('/v1/cheatsweep/portal'); }
@@ -469,7 +469,11 @@ async function viewCommunity() {
   }
   let fed = null; try { fed = await sbApi('/v1/federation'); } catch (e) { }
   let profs = null; try { profs = await sbApi('/v1/profiles'); } catch (e) { }
+  // En un re-render "quiet" (acciones: activar/pausar, cambiar perfil, etc.) conservamos
+  // la posicion de scroll para no saltar arriba ni obligar a bajar de nuevo.
+  const y = (quiet === true) ? window.scrollY : 0;
   renderSbPortal(portal, fed, profs);
+  if (quiet === true && y > 0) window.scrollTo(0, y);
 }
 function renderSbLogin(msg) {
   $('view').innerHTML = `
@@ -618,12 +622,12 @@ function bindFederation(fed) {
   const msg = $('fedmsg');
   const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
   const jpost = (path, body) => sbApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const join = $('fedjoin'); if (join) join.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: true }); viewCommunity(); });
-  const leave = $('fedleave'); if (leave) leave.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: false }); viewCommunity(); });
-  const share = $('fedshare'); if (share) share.onclick = () => run(async () => { await jpost('/v1/federation/share', { signature_id: $('fedsig').value, action: $('fedact').value }); viewCommunity(); });
-  document.querySelectorAll('[data-unshare]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/share/' + el.dataset.unshare, { method: 'DELETE' }); viewCommunity(); }));
-  document.querySelectorAll('[data-import]').forEach(el => el.onclick = () => run(async () => { await jpost('/v1/federation/import', { share_id: +el.dataset.import }); viewCommunity(); }));
-  document.querySelectorAll('[data-unimport]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/import/' + el.dataset.unimport, { method: 'DELETE' }); viewCommunity(); }));
+  const join = $('fedjoin'); if (join) join.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: true }); viewCommunity(true); });
+  const leave = $('fedleave'); if (leave) leave.onclick = () => run(async () => { await jpost('/v1/federation/toggle', { enabled: false }); viewCommunity(true); });
+  const share = $('fedshare'); if (share) share.onclick = () => run(async () => { await jpost('/v1/federation/share', { signature_id: $('fedsig').value, action: $('fedact').value }); viewCommunity(true); });
+  document.querySelectorAll('[data-unshare]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/share/' + el.dataset.unshare, { method: 'DELETE' }); viewCommunity(true); }));
+  document.querySelectorAll('[data-import]').forEach(el => el.onclick = () => run(async () => { await jpost('/v1/federation/import', { share_id: +el.dataset.import }); viewCommunity(true); }));
+  document.querySelectorAll('[data-unimport]').forEach(el => el.onclick = () => run(async () => { await sbApi('/v1/federation/import/' + el.dataset.unimport, { method: 'DELETE' }); viewCommunity(true); }));
 }
 const SIG_ACTION_LABELS = { log: 'Registrar', kick: 'Expulsar', ban: 'Banear' };
 // Servidor elegido en la sección de firmas (se recuerda entre re-render para no perderlo).
@@ -683,10 +687,10 @@ function bindProfiles(profs) {
   const run = async fn => { if (msg) msg.textContent = 'Aplicando...'; try { await fn(); } catch (e) { if (msg) msg.textContent = '❌ ' + e.message; } };
   const jpost = (path, body) => sbApi(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const srvSel = $('profsrv');
-  if (srvSel) srvSel.onchange = () => { sbProfileServer = +srvSel.value; viewCommunity(); };
+  if (srvSel) srvSel.onchange = () => { sbProfileServer = +srvSel.value; viewCommunity(true); };
   if (!profs.can_manage) return;
   const profSel = $('profsel');
-  if (profSel) profSel.onchange = () => run(async () => { await jpost('/v1/servers/' + sbProfileServer + '/profile', { profile_id: +profSel.value }); viewCommunity(); });
+  if (profSel) profSel.onchange = () => run(async () => { await jpost('/v1/servers/' + sbProfileServer + '/profile', { profile_id: +profSel.value }); viewCommunity(true); });
   const create = $('profcreate');
   if (create) create.onclick = () => run(async () => {
     const input = $('profname');
@@ -694,20 +698,21 @@ function bindProfiles(profs) {
     if (!name) { if (msg) msg.textContent = '❌ Poné un nombre para el perfil'; return; }
     const p = await jpost('/v1/profiles', { name });
     await jpost('/v1/servers/' + sbProfileServer + '/profile', { profile_id: p.id });
-    viewCommunity();
+    viewCommunity(true);
   });
   const del = $('profdel');
-  if (del) del.onclick = () => run(async () => { await sbApi('/v1/profiles/' + sbProfileId, { method: 'DELETE' }); viewCommunity(); });
+  if (del) del.onclick = () => run(async () => { await sbApi('/v1/profiles/' + sbProfileId, { method: 'DELETE' }); viewCommunity(true); });
   const selectFor = id => Array.prototype.find.call(document.querySelectorAll('[data-profaction]'), el => el.dataset.profaction === id);
   document.querySelectorAll('[data-proftoggle]').forEach(el => el.onclick = () => run(async () => {
     const id = el.dataset.proftoggle;
     if (el.dataset.profenabled === '1') { await sbApi('/v1/profiles/' + sbProfileId + '/signatures/' + encodeURIComponent(id), { method: 'DELETE' }); }
     else { const sel = selectFor(id); await jpost('/v1/profiles/' + sbProfileId + '/signatures', { signature_id: id, action: sel ? sel.value : undefined }); }
+    await viewCommunity(true);
   }));
   document.querySelectorAll('[data-profaction]').forEach(sel => sel.onchange = () => {
     const id = sel.dataset.profaction;
     const btn = Array.prototype.find.call(document.querySelectorAll('[data-proftoggle]'), el => el.dataset.proftoggle === id);
-    if (btn && btn.dataset.profenabled === '1') run(async () => { await jpost('/v1/profiles/' + sbProfileId + '/signatures', { signature_id: id, action: sel.value }); });
+    if (btn && btn.dataset.profenabled === '1') run(async () => { await jpost('/v1/profiles/' + sbProfileId + '/signatures', { signature_id: id, action: sel.value }); await viewCommunity(true); });
   });
 }
 
@@ -1997,6 +2002,34 @@ $('view').onclick = async e => {
     if (box) box.innerHTML = rvReviewedHtml(rev, btn.dataset);
   } catch (err) { btn.disabled = false; alert(err.message); }
 };
+
+// ------------------------------------------------------------------ memoria de scroll
+// Esta web es una SPA: al recargar, primero pinta vacio y recien despues pide los datos a
+// la nube, asi que el navegador termina mostrando el inicio. Guardamos la posicion por
+// seccion y la re-aplicamos durante el arranque (hasta que el contenido este listo o el
+// usuario interactue). Aplica a toda la web.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function sbScrollKey() { return 'sbScroll:' + (location.hash || '#/'); }
+function sbSaveScroll() { try { sessionStorage.setItem(sbScrollKey(), String(window.scrollY || 0)); } catch (e) { } }
+window.addEventListener('pagehide', sbSaveScroll);
+window.addEventListener('beforeunload', sbSaveScroll);
+(function sbRestoreScroll() {
+  const key = sbScrollKey();
+  let y = 0;
+  try { y = parseInt(sessionStorage.getItem(key) || '0', 10) || 0; } catch (e) { }
+  if (y <= 0) return;
+  let until = Date.now() + 8000;                 // ventana de arranque
+  const cancel = () => { until = 0; };           // el usuario manda: no le peleamos el scroll
+  const apply = () => { if (Date.now() < until && sbScrollKey() === key) window.scrollTo(0, y); };
+  ['wheel', 'touchstart', 'pointerdown'].forEach(ev => window.addEventListener(ev, cancel, { passive: true }));
+  window.addEventListener('keydown', cancel);
+  window.addEventListener('hashchange', cancel);  // cambio de seccion: ya no corresponde
+  const vEl = document.getElementById('view');
+  if (vEl && 'MutationObserver' in window) {
+    new MutationObserver(() => requestAnimationFrame(apply)).observe(vEl, { childList: true, subtree: true });
+  }
+  [0, 300, 800, 1500, 2500].forEach(t => setTimeout(apply, t));
+})();
 
 route();
 loadVisits(true);
