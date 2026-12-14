@@ -224,7 +224,7 @@ const when = iso => { const d = new Date(iso); return isNaN(d) ? '--' : d.toLoca
 // Decision de un hallazgo (Es hack / Falso positivo): la clave con la que se cruza una review es (regla, archivo, titulo).
 const RLBL = { dueno: 'dueño', admin: 'admin', mod: 'moderador', staff: 'staff' };
 const rvKey = (rule, name, title) => (rule || '') + '|' + (name || '') + '|' + (title || '');
-const rvAttrs = d => `data-rule="${esc(d.rule || '')}" data-name="${esc(d.name || '')}" data-title="${esc(d.title || '')}" data-sev="${esc(d.sev || '')}" data-cat="${esc(d.cat || '')}" data-path="${esc(d.path || '')}" data-nick="${esc(d.nick || '')}" data-num="${esc(d.num || '')}"`;
+const rvAttrs = d => `data-rule="${esc(d.rule || '')}" data-name="${esc(d.name || '')}" data-title="${esc(d.title || '')}" data-sev="${esc(d.sev || '')}" data-cat="${esc(d.cat || '')}" data-path="${esc(d.path || '')}" data-nick="${esc(d.nick || '')}" data-num="${esc(d.num || '')}" data-detail="${esc(d.detail || '')}"`;
 const rvVotesHtml = d => `<span class="muted" style="font-size:.8em">¿Es real?</span>
   <button class="rv-hack" data-rv="hack" ${rvAttrs(d)}>✅ Es hack</button>
   <button class="rv-fp" data-rv="fp" ${rvAttrs(d)}>✖ Falso positivo</button>`;
@@ -588,7 +588,7 @@ function reportHtml(r, live, offline, player, prev) {
           <div class="finding-title" style="margin:2px 0 6px"><span class="sev-${esc(sev)}">${SEV[sev] || sev}</span> <span class="muted">(${items.length})</span></div>
           ${items.map(f => {
             const rvD = { rule: f.rule || '', name: baseName(f.path), title: f.title || '', sev: f.severity || '',
-                          cat: f.category || '', path: f.path || '', nick: r.nick || '', num: num };
+                          cat: f.category || '', path: f.path || '', nick: r.nick || '', num: num, detail: f.detail || '' };
             const rev = rvFound[rvKey(rvD.rule, rvD.name, rvD.title)];
             const rvHtml = can('review')
               ? `<div class="rv-actions">${rev ? rvReviewedHtml(rev, rvD) : rvVotesHtml(rvD)}</div>` : '';
@@ -1633,6 +1633,7 @@ $('view').onclick = async e => {
     name: btn.getAttribute('data-name') || '', title: btn.getAttribute('data-title') || '',
     severity: btn.getAttribute('data-sev') || '', category: btn.getAttribute('data-cat') || '',
     path: btn.getAttribute('data-path') || '', nick: btn.getAttribute('data-nick') || '',
+    detail: btn.getAttribute('data-detail') || '',
     report_num: Number(btn.getAttribute('data-num')) || 0 };
   btn.disabled = true;
   try {
