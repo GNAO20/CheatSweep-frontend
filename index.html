@@ -741,16 +741,18 @@ function bindProfiles(profs) {
 function setNav(active) { document.querySelectorAll('.top nav a').forEach(a => { a.className = (a.id === active) ? 'on' : ''; }); }
 
 // Numero de informe embebido en el link, en CUALQUIERA de sus formas. El programa
-// (y otras apps) pueden abrir la web con el informe directo; aceptamos los formatos
+// (y otras apps) abren la web con el informe directo; aceptamos los formatos
 // habituales para que caiga SIEMPRE en el informe y no en la portada:
-//   #/report/123   #report/123   #/report=123   ?report=123   ?informe=123   ?r=123   ?num=123
+//   #/report/123   #report/123   #/report=123   ?report=123   ?informe=123
+//   ?num=123   ?r=123   ?n=123   ?id=123   (y variantes con guion bajo)
+const REPORT_KEYS = ['report', 'informe', 'reporte', 'num', 'n', 'r', 'id', 'report_id', 'reportid'];
 function deepReportNum() {
   const rawHash = (location.hash || '').replace(/^#/, '');
   const rawQuery = (location.search || '').replace(/^\?/, '');
-  // 1) Formato nativo del sitio: /report/123 o report/123 (con o sin la barra).
-  const native = rawHash.match(/^\/?report\/(\d+)(?:[/?].*)?$/i);
+  // 1) Formato nativo del sitio: /report/123 o /informe/123 (con o sin la barra).
+  const native = rawHash.match(/^\/?(?:report|informe|reporte)\/(\d+)(?:[/?].*)?$/i);
   if (native) return +native[1];
-  // 2) Clave=valor, ya sea en el hash o en la query: report / informe / r / num.
+  // 2) Clave=valor, ya sea en el hash o en la query.
   const parts = [];
   if (rawHash) parts.push.apply(parts, rawHash.split('&'));
   if (rawQuery) parts.push.apply(parts, rawQuery.split('&'));
@@ -758,7 +760,7 @@ function deepReportNum() {
     const kv = parts[i].split('=');
     if (kv.length !== 2) continue;
     const key = decodeURIComponent(kv[0]).replace(/^\/+/, '').toLowerCase();
-    if (key === 'report' || key === 'informe' || key === 'r' || key === 'num') {
+    if (REPORT_KEYS.indexOf(key) !== -1) {
       const n = parseInt(kv[1], 10);
       if (n > 0) { if (rawQuery) clearReportQuery(); return n; }
     }
