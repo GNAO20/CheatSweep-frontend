@@ -173,23 +173,84 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .legend-line { margin: 10px 2px 0; font-size: .85em; color: #8b96a8; }
 /* Separador del menu superior: agrupa "mirar" (reportes/escaneos/stats) de "hacer" (limpiar/solicitar/admin) */
 .navsep { align-self: center; width: 1px; height: 20px; background: #2c3646; }
+/* Menu de secciones en burbuja (igual que el del panel): una burbuja en la barra
+   de arriba que, al tocarla, despliega los items en circulo alrededor del centro. */
+.sweep-fab { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0;
+  background: #2e7d32; color: #fff; box-shadow: 0 6px 16px rgba(46,125,50,.45);
+  display: grid; place-items: center; cursor: pointer; position: relative; flex: 0 0 auto; }
+.sweep-fab:hover { background: #388e3c; }
+.sweep-fab .ping { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #4caf50;
+  opacity: .55; animation: sbfabping 2.2s ease-out infinite; pointer-events: none; }
+@keyframes sbfabping { 0% { transform: scale(.85); opacity: .7 } 80%,100% { transform: scale(1.6); opacity: 0 } }
+.sweep-fab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round; }
+.sweep-fab.open { background: #182030; color: #4caf50; border: 1px solid #4caf50; }
+/* Capa de la estrella: fondo oscuro + el item actual en el centro + los demas en circulo. */
+.sweep-star { position: fixed; inset: 0; z-index: 200; display: none; }
+.sweep-star.open { display: block; animation: sbstarfade .16s ease-out; }
+@keyframes sbstarfade { from { opacity: 0 } to { opacity: 1 } }
+.sweep-star .veil { position: absolute; inset: 0; background: rgba(5,8,12,.80); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.sweep-star .hub { position: absolute; width: 74px; height: 74px; border-radius: 50%;
+  transform: translate(-50%,-50%); display: grid; place-items: center; text-align: center;
+  padding: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: #fff;
+  background: #182030; border: 1px solid #4caf50; box-shadow: 0 0 0 6px rgba(76,175,80,.14); }
+.sweep-star .menu-item { position: absolute; width: 52px; height: 52px; border-radius: 50%;
+  transform: translate(-50%,-50%); display: grid; place-items: center; cursor: pointer; text-decoration: none;
+  background: #182030; border: 1px solid #2c3646; color: #aab4c3;
+  box-shadow: 0 6px 16px rgba(0,0,0,.5); animation: sbstarpop .22s backwards ease-out; }
+.sweep-star .menu-item:hover { text-decoration: none; background: #232b38; color: #fff; }
+@keyframes sbstarpop { from { opacity: 0; transform: translate(-50%,-50%) scale(.4) } }
+.sweep-star .menu-item svg { width: 24px; height: 24px; stroke: currentColor; fill: none;
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sweep-star .menu-item.on { background: #2e7d32; border-color: #4caf50; color: #fff; }
+.sweep-star .menu-item .lbl { position: absolute; left: 50%; top: 50%; font-size: 11px;
+  color: #c5cedb; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.sweep-star .menu-item.on .lbl { color: #fff; font-weight: 700; }
 </style>
 </head>
 <body>
 <div class="top">
   <span class="logo">🛡️ CheatSweep</span>
-  <nav>
-    <a href="#/" id="nav-home">🏠 Inicio</a>
-    <a href="#/escaneos" id="nav-scans">🧾 Escaneos</a>
-    <a href="#/stats" id="nav-stats">📊 Estadísticas</a>
-    <span class="navsep" aria-hidden="true"></span>
-    <a href="#/limpiar" id="nav-clean">🧹 Cómo limpiar</a>
-    <a href="#/solicitar" id="nav-req">🗑️ Solicitar borrado</a>
-    <a href="#/admin" id="nav-admin">🔒 Admin</a>
-    <a href="#/comunidad" id="nav-comunidad">🏰 Mi comunidad</a>
-  </nav>
+  <!-- Burbuja del menu de secciones: en la barra de arriba. -->
+  <button class="sweep-fab" id="sweep-fab" data-target="#sweep-star" onclick="toggleMenu(this)" aria-haspopup="true" aria-expanded="false" aria-label="Secciones">
+    <span class="ping"></span>
+    <span class="ico" id="sweep-cur-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>
+  </button>
   <span class="visits" id="visits" title="Visitas a la web">👁️ <b>—</b></span>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
+</div>
+<!-- Menu de secciones: la burbuja de la barra abre los items en circulo alrededor del centro. -->
+<div class="sweep-star" id="sweep-star">
+  <div class="veil" onclick="closeMenus()"></div>
+  <div class="hub"><span id="sweep-cur-label">Inicio</span></div>
+  <a class="menu-item on" href="#/" data-nav="nav-home">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.5V20h12v-9.5"/></svg></span>
+    <span class="lbl">Inicio</span>
+  </a>
+  <a class="menu-item" href="#/escaneos" data-nav="nav-scans">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg></span>
+    <span class="lbl">Escaneos</span>
+  </a>
+  <a class="menu-item" href="#/stats" data-nav="nav-stats">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/></svg></span>
+    <span class="lbl">Estadísticas</span>
+  </a>
+  <a class="menu-item" href="#/limpiar" data-nav="nav-clean">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span>
+    <span class="lbl">Cómo limpiar</span>
+  </a>
+  <a class="menu-item" href="#/solicitar" data-nav="nav-req">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></span>
+    <span class="lbl">Solicitar borrado</span>
+  </a>
+  <a class="menu-item" href="#/admin" data-nav="nav-admin">
+    <span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <span class="lbl">Admin</span>
+  </a>
+  <a class="menu-item" href="#/comunidad" data-nav="nav-comunidad">
+    <span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M21 20c0-2.4-1.7-4.2-4-4.8"/></svg></span>
+    <span class="lbl">Mi comunidad</span>
+  </a>
 </div>
 <div id="netbar" class="netbar" hidden></div>
 <div class="cookiebar" id="cookiebar" hidden>
@@ -360,7 +421,7 @@ async function refreshAdmin() {
 const can = p => !!ADMIN.admin && (!!ADMIN.master || (ADMIN.perms || []).indexOf(p) >= 0);
 // El nombre del link "Admin" del menú cambia según quién sos: dueño, admin de servidor o admin global.
 function paintAdminNav() {
-  const a = $('nav-admin'); if (!a) return;
+  const a = document.querySelector('#sweep-star .menu-item[data-nav="nav-admin"] .lbl'); if (!a) return;
   if (!ADMIN.admin) { a.textContent = 'Admin 🔒'; return; }
   if (ADMIN.master) { a.textContent = 'Panel (dueño) 👑'; return; }
   const r = ADMIN.role || '';
@@ -739,7 +800,66 @@ function bindProfiles(profs) {
 }
 
 // ------------------------------------------------------------------ rutas
-function setNav(active) { document.querySelectorAll('.top nav a').forEach(a => { a.className = (a.id === active) ? 'on' : ''; }); }
+function setNav(active) {
+  document.querySelectorAll('#sweep-star .menu-item').forEach(a => {
+    a.classList.toggle('on', a.dataset.nav === active);
+  });
+  // Reflejamos la seccion activa en el centro de la estrella y en la burbuja.
+  const cur = document.querySelector('#sweep-star .menu-item[data-nav="' + active + '"]');
+  if (cur) {
+    const lbl = document.getElementById('sweep-cur-label');
+    const ico = document.getElementById('sweep-cur-ico');
+    if (lbl) lbl.textContent = cur.querySelector('.lbl').textContent;
+    if (ico) ico.innerHTML = cur.querySelector('.ico').innerHTML;
+  }
+  closeMenus();
+}
+
+// --- Menu en forma de estrella: la burbuja abre la lista en circulo. ---
+function toggleMenu(btn){
+  const star = btn.dataset.target
+    ? document.querySelector(btn.dataset.target)
+    : btn.parentElement.querySelector('.sweep-star');
+  if (!star) return;
+  const willOpen = !star.classList.contains('open');
+  closeMenus();
+  if (!willOpen) return;
+  star.classList.add('open');
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+  layoutStar(star);
+}
+// Reparte los items en circulo alrededor del centro de la pantalla y empuja la
+// etiqueta de cada uno hacia afuera, asi el conjunto se lee como una estrella.
+function layoutStar(star){
+  const items = [...star.querySelectorAll('.menu-item')].filter(el => !el.classList.contains('hidden'));
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cx = vw / 2, cy = vh / 2;
+  const n = items.length || 1;
+  const L = 38;
+  let maxHalf = 30;
+  items.forEach(el => { const l = el.querySelector('.lbl'); if (l) maxHalf = Math.max(maxHalf, l.offsetWidth / 2); });
+  let R = Math.min(vw / 2 - 8 - L - maxHalf, vh / 2 - 56);
+  R = Math.max(R, (52 * n) / (2 * Math.PI), 64);
+  const hub = star.querySelector('.hub');
+  if (hub) { hub.style.left = cx + 'px'; hub.style.top = cy + 'px'; }
+  items.forEach((el, i) => {
+    const ang = -Math.PI / 2 + i * (2 * Math.PI / n);   // arranca arriba y gira
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    el.style.left = (cx + dx * R) + 'px';
+    el.style.top  = (cy + dy * R) + 'px';
+    el.style.animationDelay = (i * 22) + 'ms';
+    const lbl = el.querySelector('.lbl');
+    if (lbl) lbl.style.transform = 'translate(calc(-50% + ' + (dx * L) + 'px), calc(-50% + ' + (dy * L) + 'px))';
+  });
+}
+function closeMenus(){
+  document.querySelectorAll('.sweep-star').forEach(s => s.classList.remove('open'));
+  document.querySelectorAll('.sweep-fab').forEach(b => {
+    b.classList.remove('open');
+    b.setAttribute('aria-expanded', 'false');
+  });
+}
 
 // Numero de informe embebido en el link, en CUALQUIERA de sus formas. El programa
 // (y otras apps) abren la web con el informe directo; aceptamos los formatos
@@ -799,8 +919,11 @@ window.addEventListener('hashchange', route);
 // El menú navega cambiando el hash de la URL. Si el link apunta a la sección donde YA estás, el
 // navegador NO dispara "hashchange" y el click parece no hacer nada (hay que clickear varias veces
 // hasta que entra). Escuchamos el click y, en ese caso, re-renderizamos la vista a mano.
-document.querySelectorAll('.top nav a').forEach(a => {
-  a.addEventListener('click', () => { if ((a.getAttribute('href') || '') === location.hash) setTimeout(route, 0); });
+document.querySelectorAll('#sweep-star .menu-item').forEach(a => {
+  a.addEventListener('click', () => {
+    closeMenus();
+    if ((a.getAttribute('href') || '') === location.hash) setTimeout(route, 0);
+  });
 });
 
 // ------------------------------------------------------------------ inicio: buscador + lista
