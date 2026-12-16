@@ -23,7 +23,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
   background: radial-gradient(1200px 720px at 50% -8%, rgba(76,175,80,.12), transparent 60%),
               linear-gradient(180deg, rgba(6,9,13,.66) 0%, rgba(6,9,13,.86) 50%, rgba(6,9,13,.95) 100%); }
 a { color: #5aa9e6; text-decoration: none; } a:hover { text-decoration: underline; }
-.top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; }
+.top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; transition: transform .28s ease, box-shadow .28s ease; }
+.top.hide { transform: translateY(-100%); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
 .top .logo { font-size: 1.4em; font-weight: 700; color: #4caf50; }
 .top nav a { margin-right: 14px; color: #aab4c3; } .top nav a.on { color: #fff; }
 .visits { margin-left: auto; color: #aab4c3; font-size: .9em; background: rgba(76,175,80,.12); border: 1px solid rgba(76,175,80,.4); padding: 4px 10px; border-radius: 999px; white-space: nowrap; } .visits b { color: #4caf50; }
@@ -2086,6 +2087,28 @@ window.addEventListener('beforeunload', sbSaveScroll);
     new MutationObserver(() => requestAnimationFrame(apply)).observe(vEl, { childList: true, subtree: true });
   }
   [0, 300, 800, 1500, 2500].forEach(t => setTimeout(apply, t));
+})();
+
+// ------------------------------------------------------------------ barras que se ocultan al bajar
+// La app (SentinelBan) embebe esta web en su menu CheatSweep. Ocultamos la barra de arriba al bajar
+// y la mostramos al subir (como las apps nativas) y le avisamos al padre para que oculte la suya.
+(function sbAutoHideTop() {
+  const top = document.querySelector('.top');
+  let lastY = 0, ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      const y = window.scrollY || 0;
+      const down = y > lastY && y > 60;
+      if (top) top.classList.toggle('hide', down);
+      try {
+        if (window.parent && window.parent !== window) window.parent.postMessage({ sbScroll: true, y: y }, '*');
+      } catch (e) { }
+      lastY = y;
+      ticking = false;
+    });
+  }, { passive: true });
 })();
 
 route();
