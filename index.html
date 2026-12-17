@@ -26,6 +26,11 @@ a { color: #5aa9e6; text-decoration: none; } a:hover { text-decoration: underlin
 .top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; transition: transform .28s ease, box-shadow .28s ease; }
 .top.hide { transform: translateY(-100%); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
 .top .logo { font-size: 1.4em; font-weight: 700; color: #4caf50; }
+/* Selector de idioma (ES/EN): misma pildora que la app de SentinelBan. */
+.sb-lang { display: inline-flex; align-items: center; gap: 2px; background: rgba(255,255,255,.06); border: 1px solid #2c3646; border-radius: 999px; padding: 2px; margin-left: 10px; flex: none; }
+.sb-lang button { background: transparent; border: 0; color: #aab4c3; font-size: .82em; font-weight: 700; padding: 3px 9px; border-radius: 999px; cursor: pointer; line-height: 1; }
+.sb-lang button.on { background: #2e7d32; color: #fff; }
+.sb-lang button:hover { color: #fff; }
 .top nav a { margin-right: 14px; color: #aab4c3; } .top nav a.on { color: #fff; }
 .visits { margin-left: auto; color: #aab4c3; font-size: .9em; background: rgba(76,175,80,.12); border: 1px solid rgba(76,175,80,.4); padding: 4px 10px; border-radius: 999px; white-space: nowrap; } .visits b { color: #4caf50; }
 .credit-top { margin-left: 14px; color: #aab4c3; font-size: .9em; } .credit-top b { color: #4caf50; }
@@ -277,7 +282,182 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   </div>
 </footer>
 
+<script src="i18n.cs.js"></script>
 <script>
+// ------------------------------------------------------------------ idioma (ES/EN)
+// Motor chico y autonomo para la web publica de CheatSweep. Traduce por DICCIONARIO
+// EXACTO (window.CS_I18N, que carga i18n.cs.js justo antes); guarda el original de cada
+// nodo para poder volver a ES al cambiar de idioma. Recorre los nodos de texto y los
+// atributos placeholder / title / aria-label. El idioma sale de ?lang= (lo manda la app
+// cuando nos embebe) > localStorage > idioma del navegador > es. La app tambien puede
+// cambiarlo en caliente por postMessage ({ type: 'cs:lang', lang: 'en' }).
+// Convencion: comentarios sin tildes.
+(function () {
+  var SUPPORTED = ['es', 'en'];
+  var TITLES = { es: 'CheatSweep - Centro de reportes', en: 'CheatSweep - Reports center' };
+  var PILL_LABEL = { es: 'Idioma', en: 'Language' };
+  var ATTRS = ['placeholder', 'title', 'aria-label'];
+  var dict = (window.CS_I18N && window.CS_I18N.en) || {};
+  var textOrig = new WeakMap();   // nodo de texto -> { orig, set }
+  var attrOrig = new WeakMap();   // elemento -> { attr: { orig, set } }
+
+  // Norma el codigo de idioma ("en-US" -> "en").
+  function norm(c) { return String(c || '').toLowerCase().replace('_', '-').split('-')[0]; }
+  // Idioma pedido por la app en la URL (?lang=en).
+  function urlLang() {
+    try {
+      var m = (location.search || '').match(/[?&]lang=([a-zA-Z-]+)/);
+      if (m) { var c = norm(m[1]); if (SUPPORTED.indexOf(c) >= 0) return c; }
+    } catch (e) { }
+    return '';
+  }
+  function detect() {
+    var u = urlLang(); if (u) return u;
+    var saved = '';
+    try { saved = localStorage.getItem('cs_lang') || ''; } catch (e) { }
+    saved = norm(saved); if (SUPPORTED.indexOf(saved) >= 0) return saved;
+    var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < langs.length; i++) { var c = norm(langs[i]); if (SUPPORTED.indexOf(c) >= 0) return c; }
+    return 'es';
+  }
+
+  var lang = detect();
+
+  // Reglas para textos con datos variables (paginador, contadores, etc.), que no se
+  // pueden matchear de forma exacta.
+  var RULES = [
+    [/^No hay reportes para "(.*)"\.$/, 'No reports for "$1" yet.'],
+    [/^(\d+)-(\d+) de (\d+)$/, '$1-$2 of $3'],
+    [/^Cargando reporte #(\d+) \(.*$/, 'Loading report #$1 (if the API was asleep it can take up to ~2 min; retrying)...'],
+    [/^(\d+) \((\d+) en vivo\)$/, '$1 ($2 live)'],
+    [/^· (\d+) en línea$/, '\u00b7 $1 online'],
+    [/^\((\d+) graves?\)$/, '($1 serious)'],
+    [/^Puntaje: (\d+)\/(\d+) \| (\d+) hallazgos$/, 'Score: $1/$2 | $3 findings'],
+    [/^Historial de escaneos de (.+) \((\d+)\)$/, 'Scan history of $1 ($2)'],
+    [/^Comparativa con el informe anterior #(\d+)$/, 'Comparison with previous report #$1'],
+    [/^Cheats encontrados \((\d+)\)$/, 'Cheats found ($1)'],
+    [/^🆕 Nuevos en este informe \((\d+)\)$/, '🆕 New in this report ($1)'],
+    [/^✅ Ya no aparecen \((\d+)\)$/, '✅ No longer present ($1)'],
+    [/^Resumen por estado de (.+)$/, 'Status summary for $1'],
+    [/^Cargando el perfil de (.+)\.\.\.$/, 'Loading profile for $1...'],
+    [/^El informe #(\d+) quedó en revisión\. Un administrador lo va a mirar\.$/, 'Report #$1 is under review. An admin will look at it.'],
+    [/^📤 Tus firmas compartidas \((\d+)\)$/, '📤 Your shared signatures ($1)'],
+    [/^📥 Firmas de otras comunidades \((\d+)\)$/, '📥 Signatures from other communities ($1)']
+  ];
+  function dyn(text) {
+    for (var i = 0; i < RULES.length; i++) { if (RULES[i][0].test(text)) return text.replace(RULES[i][0], RULES[i][1]); }
+    return text;
+  }
+  // Devuelve la traduccion de un texto ya recortado, o el mismo texto si no hay clave.
+  function pick(trimmed) {
+    var hit = dict[trimmed];
+    if (hit == null) hit = dyn(trimmed);
+    return hit;
+  }
+  // Reemplaza el texto recortado dentro del original, conservando los espacios/saltos
+  // de los bordes (los template literals suelen traer sangria).
+  function translateKeepWS(orig) {
+    var trimmed = orig.trim();
+    if (!trimmed) return orig;
+    var hit = pick(trimmed);
+    if (hit === trimmed) return orig;
+    return orig.replace(trimmed, function () { return hit; });
+  }
+
+  function setTextNode(node) {
+    var p = node.parentNode;
+    if (p && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TEXTAREA)$/.test(p.nodeName)) return;
+    var rec = textOrig.get(node);
+    if (!rec) { rec = { orig: node.nodeValue, set: node.nodeValue }; textOrig.set(node, rec); }
+    else if (node.nodeValue !== rec.set) { rec.orig = node.nodeValue; }  // el codigo lo cambio: es el nuevo original
+    var out = (lang === 'en') ? translateKeepWS(rec.orig) : rec.orig;
+    if (node.nodeValue !== out) node.nodeValue = out;
+    rec.set = out;
+  }
+  function setAttrs(el) {
+    var rec = attrOrig.get(el);
+    if (!rec) { rec = {}; attrOrig.set(el, rec); }
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i];
+      if (!el.hasAttribute(a)) continue;
+      var cur = el.getAttribute(a);
+      var r = rec[a];
+      if (!r) { r = rec[a] = { orig: cur, set: cur }; }
+      else if (cur !== r.set) { r.orig = cur; }
+      var out = (lang === 'en') ? translateKeepWS(r.orig) : r.orig;
+      if (cur !== out) el.setAttribute(a, out);
+      r.set = out;
+    }
+  }
+  // Recorre todo el cuerpo (simple y suficiente para el tamano de esta web).
+  function applyAll() {
+    var body = document.body; if (!body) return;
+    setAttrs(body);
+    var els = body.querySelectorAll('*');
+    for (var i = 0; i < els.length; i++) setAttrs(els[i]);
+    var tw = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = tw.nextNode())) setTextNode(n);
+  }
+
+  function syncPill() {
+    var pill = document.getElementById('cs-lang'); if (!pill) return;
+    pill.setAttribute('aria-label', PILL_LABEL[lang] || 'Language');
+    var bs = pill.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-lang') === lang);
+  }
+  function buildPill() {
+    var top = document.querySelector('.top');
+    if (!top || document.getElementById('cs-lang')) return;
+    var pill = document.createElement('span');
+    pill.className = 'sb-lang'; pill.id = 'cs-lang'; pill.setAttribute('role', 'group');
+    pill.innerHTML = '<button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button>';
+    pill.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-lang]') : null;
+      if (b) setLang(b.getAttribute('data-lang'));
+    });
+    top.appendChild(pill);
+    syncPill();
+  }
+
+  function setLang(next) {
+    next = norm(next); if (SUPPORTED.indexOf(next) < 0) next = 'es';
+    lang = next;
+    try { localStorage.setItem('cs_lang', lang); } catch (e) { }
+    try { document.documentElement.lang = lang; } catch (e) { }
+    try { document.title = TITLES[lang] || document.title; } catch (e) { }
+    applyAll();
+    syncPill();
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cs:lang:changed', lang: lang }, '*'); } catch (e) { }
+  }
+
+  var pending = null;
+  function schedule() {
+    if (pending) return;
+    pending = setTimeout(function () { pending = null; applyAll(); }, 40);
+  }
+
+  function init() {
+    buildPill();
+    try { document.documentElement.lang = lang; } catch (e) { }
+    try { document.title = TITLES[lang] || document.title; } catch (e) { }
+    applyAll();
+    if ('MutationObserver' in window) {
+      new MutationObserver(schedule).observe(document.body, {
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS
+      });
+    }
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (d && d.type === 'cs:lang' && d.lang) setLang(d.lang);
+    });
+  }
+
+  window.CS_LANG = { get: function () { return lang; }, set: setLang, supported: SUPPORTED.slice() };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
 const API_URL = 'https://cheatsweep.duckdns.org';
 const KEY_NAME = 'cheatsweep_api_key';
 const LIVE_SECONDS = 120;
