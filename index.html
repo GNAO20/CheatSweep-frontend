@@ -564,6 +564,8 @@ async function apiOnce(path, opts) {
     const headers = Object.assign({}, opts.headers || {});
     const key = getKey();
     if (key) headers['X-API-Key'] = key;  // si sos admin, la API te muestra datos de admin (p. ej. la IP completa)
+    const sbTok = getSbToken();           // si entraste con tu PLAN de SentinelBan, la API te abre el panel de tu comunidad
+    if (sbTok) headers['Authorization'] = 'Bearer ' + sbTok;
     const r = await fetch(API_URL + path, Object.assign({ signal: ctl.signal }, opts, { headers }));
     let body = {};
     try { body = await r.json(); } catch (e) { }
@@ -586,14 +588,14 @@ async function api(path, opts) {
   }
 }
 async function refreshAdmin() {
-  if (!getKey()) { ADMIN = { admin: false, master: false, name: '', perms: [] }; return ADMIN; }
+  if (!getKey() && !getSbToken()) { ADMIN = { admin: false, master: false, name: '', perms: [] }; return ADMIN; }
   try {
     const me = await api('/api/admin/me');
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
       scope: me.scope || '', perms: Array.isArray(me.perms) ? me.perms : [],
       server_id: me.server_id || '', server_name: me.server_name || '',
       server_estado: me.server_estado || '', server_days_left: me.server_days_left,
-      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
+      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '', sb: !!me.sb };
   } catch (e) { ADMIN = { admin: false, master: false, name: '', perms: [] }; }
   paintAdminNav();
   return ADMIN;
@@ -605,6 +607,7 @@ function paintAdminNav() {
   const a = document.querySelector('#sweep-star .menu-item[data-nav="nav-admin"] .lbl'); if (!a) return;
   if (!ADMIN.admin) { a.textContent = 'Admin 🔒'; return; }
   if (ADMIN.master) { a.textContent = 'Panel (dueño) 👑'; return; }
+  if (ADMIN.sb) { a.textContent = 'Panel (comunidad) 🏰'; return; }
   const r = ADMIN.role || '';
   if (r === 'mod') a.textContent = 'Panel (moderador) 🛡️';
   else if (r === 'staff') a.textContent = 'Panel (staff) 🎫';
@@ -1851,6 +1854,11 @@ function tenantPlanBlock(me) {
   if (!me || !me.admin || me.master) return '';
   const role = me.role || 'admin';
   const roleTxt = role === 'mod' ? '🛡️ Moderador' : role === 'staff' ? '🎫 Staff' : '👑 Admin';
+  if (me.sb) {  // entro con su PLAN de SentinelBan: ve solo los informes/jugadores de los servidores de su comunidad
+    return `<div class="box" style="border-left:4px solid #2e7d32">
+      <b>🏰 Tu comunidad · SentinelBan</b> <span class="badge ok">${esc(me.plan || 'Plan activo')}</span>
+      <p class="muted" style="margin:8px 0 0">Entraste con tu <b>cuenta de SentinelBan</b> (<b>${esc(me.community || me.name || 'tu comunidad')}</b>). El plan activo abre este panel y te muestra <b>solo los informes y jugadores de tus servidores</b>. Para servidores, firmas y plan, andá a <a href="#/comunidad">Mi comunidad</a>.</p></div>`;
+  }
   if ((me.scope || '') === 'servidor') {
     const st = me.server_estado || '';
     const cls = st === 'activo' ? 'ok' : st === 'por vencer' ? 'warn' : 'bad';
@@ -1938,9 +1946,10 @@ function auditBlock(rows) {
 async function viewAdmin() {
   const id = routeId;
   $('view').innerHTML = `<div class="box"><b>Panel de admin</b><p class="muted" style="margin:6px 0 10px">Pegá tu <b>clave de admin</b> (la del dueño) o el <b>token</b> que te dieron si te alquilaron la administración. Se guarda solo en este navegador.</p>
-    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div></div><div id="planbox"></div><div id="adminlist"></div>`;
+    <div class="delbox"><input type="password" id="adminkey" placeholder="Clave o token de admin" autocomplete="off"><button id="savekey">Guardar</button><span class="muted" id="keymsg"></span></div>
+    <p class="muted" style="margin:10px 0 0">¿Tenés un <b>plan de SentinelBan</b>? También podés entrar con tu cuenta: el plan activo abre el panel de tu comunidad y te muestra los informes de tus servidores. <a href="#/comunidad">🔑 Entrar con mi cuenta de SentinelBan</a></p></div><div id="planbox"></div><div id="adminlist"></div>`;
   $('savekey').onclick = () => { const v = $('adminkey').value.trim(); if (!v) { $('keymsg').textContent = 'Pegá la clave primero.'; return; } if (!setKey(v)) $('keymsg').textContent = 'Tu navegador no deja guardar la clave (¿modo privado?).'; $('adminkey').value = ''; loadAdmin(); };
-  if (getKey()) { $('adminlist').innerHTML = '<div class="box"><p class="muted">Cargando el panel…</p></div>'; loadAdmin(); }
+  if (getKey() || getSbToken()) { $('adminlist').innerHTML = '<div class="box"><p class="muted">Cargando el panel…</p></div>'; loadAdmin(); }
   else $('keymsg').textContent = 'Sin clave guardada.';
 }
 function requestsBlock(reqs, pending) {
@@ -2104,50 +2113,55 @@ async function loadAdmin() {
   try {
     const me = await api('/api/admin/me');
     if (id !== routeId) return;
+    const isSb = !!me.sb;
     ADMIN = { admin: !!me.admin, master: !!me.master, name: me.name || '', role: me.role || '',
       scope: me.scope || '', perms: Array.isArray(me.perms) ? me.perms : [],
       server_id: me.server_id || '', server_name: me.server_name || '',
       server_estado: me.server_estado || '', server_days_left: me.server_days_left,
-      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '' };
+      server_expires_at: me.server_expires_at || '', days_left: me.days_left, note: me.note || '', sb: isSb };
     paintAdminNav();
     const master = !!me.master;
     const canAdmins = can('admins'), canReview = can('view'), canDel = can('delete');
     const [d, req, scan, codes, sug, adm, srv, ov, al, au, uns, rev] = await Promise.all([
       api('/api/results'),
-      api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })),
-      api('/api/admin/codes').catch(() => ({ codes: [] })),
-      master ? api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })) : Promise.resolve({ suggestions: [], rules: [], pending: 0 }),
-      canAdmins ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
-      master ? api('/api/admin/servers').catch(() => ({ servers: [] })) : Promise.resolve({ servers: [] }),
-      master ? api('/api/admin/overview').catch(() => null) : Promise.resolve(null),
-      master ? api('/api/admin/alerts').catch(() => ({ alerts: [], unread: 0 })) : Promise.resolve({ alerts: [], unread: 0 }),
-      master ? api('/api/admin/audit').catch(() => ({ audit: [] })) : Promise.resolve({ audit: [] }),
-      api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] })),
-      canReview ? api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 })) : Promise.resolve({ reviews: [], hacks: 0, fps: 0 })
+      !isSb ? api('/api/admin/requests').catch(() => ({ requests: [], pending: 0 })) : Promise.resolve({ requests: [], pending: 0 }),
+      !isSb ? api('/api/admin/scan-requests').catch(() => ({ requests: [], pending: 0 })) : Promise.resolve({ requests: [], pending: 0 }),
+      !isSb ? api('/api/admin/codes').catch(() => ({ codes: [] })) : Promise.resolve({ codes: [] }),
+      (master && !isSb) ? api('/api/admin/suggestions').catch(() => ({ suggestions: [], rules: [], pending: 0 })) : Promise.resolve({ suggestions: [], rules: [], pending: 0 }),
+      (canAdmins && !isSb) ? api('/api/admin/admins').catch(() => ({ admins: [] })) : Promise.resolve({ admins: [] }),
+      (master && !isSb) ? api('/api/admin/servers').catch(() => ({ servers: [] })) : Promise.resolve({ servers: [] }),
+      (master && !isSb) ? api('/api/admin/overview').catch(() => null) : Promise.resolve(null),
+      (master && !isSb) ? api('/api/admin/alerts').catch(() => ({ alerts: [], unread: 0 })) : Promise.resolve({ alerts: [], unread: 0 }),
+      (master && !isSb) ? api('/api/admin/audit').catch(() => ({ audit: [] })) : Promise.resolve({ audit: [] }),
+      !isSb ? api('/api/admin/uninstalls').catch(() => ({ uninstalls: [] })) : Promise.resolve({ uninstalls: [] }),
+      (canReview && !isSb) ? api('/api/admin/reviews').catch(() => ({ reviews: [], hacks: 0, fps: 0 })) : Promise.resolve({ reviews: [], hacks: 0, fps: 0 })
     ]);
     if (id !== routeId) return;
-    $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' :
+    $('keymsg').textContent = '🔓 ' + (master ? 'Clave del dueño aceptada.' : isSb ? ('Plan de SentinelBan · ' + (me.community || me.name || 'comunidad')) :
       ((ADMIN.role === 'mod' ? 'Moderador' : ADMIN.role === 'staff' ? 'Staff' : 'Admin') + ': ' + (me.name || 'delegado') + (me.days_left != null ? ' · te quedan ' + me.days_left + ' día' + (me.days_left === 1 ? '' : 's') : '')));
     const pb = $('planbox'); if (pb) pb.innerHTML = tenantPlanBlock(me);
     const rows = d.results.slice().reverse();
     const sugRules = sug.rules || [];
     const servers = srv.servers || [];
     const informesHtml = `<div class="box tablewrap"><p style="margin-bottom:10px">${canDel ? `<button class="danger" id="clearall">${master ? '🗑️ Borrar TODOS los reportes' : '🙈 Ocultar TODOS los informes'}</button>` : '<span class="muted">🔒 Tu rol no puede borrar ni ocultar informes.</span>'} <span class="muted">${rows.length} reportes (últimos 500)</span></p>
-      <p class="muted" style="margin:-4px 0 10px">🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.${(!master && canDel) ? ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.' : ''}${(!master && !canDel) ? ' Tu rol puede ver los informes, pero no borrarlos ni ocultarlos.' : ''}</p>
+      <p class="muted" style="margin:-4px 0 10px">${isSb ? '🔑 Entraste con tu <b>plan de SentinelBan</b>: ves <b>solo los informes de los servidores de tu comunidad</b>. La columna <b>IP real</b> te ayuda a banear. No podés borrarlos ni ocultarlos.' : '🔒 La columna <b>IP real</b> muestra la dirección completa (solo la ves vos como admin) para poder banear. Los visitantes la ven enmascarada.'}${(!isSb && !master && canDel) ? ' Desde tu cuenta los informes se <b>ocultan</b>, no se borran: el registro y la evidencia quedan.' : ''}${(!isSb && !master && !canDel) ? ' Tu rol puede ver los informes, pero no borrarlos ni ocultarlos.' : ''}</p>
       <table class="list"><tr><th>N°</th><th>Nick</th><th>PC</th><th>Estado</th><th>SteamID64</th><th>IP real</th><th>Fecha</th><th></th></tr>` +
       rows.map(r => `<tr><td><a href="#/report/${r.num}">#${r.num}</a></td><td>${esc(r.nick || '-')}</td><td>${esc(r.pc)}</td><td>${badge(r.status)}</td><td>${steamCell(r)}</td><td>${esc(r.ip)}</td><td class="muted">${esc(when(r.actualizado))}</td>
         <td>${canDel ? `<button class="danger" data-del="${r.num}">${master ? 'Borrar' : 'Ocultar'}</button>` : '<span class="muted">—</span>'}</td></tr>`).join('') + '</table></div>';
     // Cada seccion en su SUBVENTANA: asi no hay un scroll larguisimo mezclando todo.
     const tabs = [];
-    if (master && ov) tabs.push({ id: 'resumen', label: '📊 Resumen', n: (al && al.unread) || 0, html: overviewBlock(ov) + (al ? alertsBlock(al.alerts || [], al.unread || 0) : '') });
-    if (master) tabs.push({ id: 'servidores', label: '🖥️ Servidores', n: servers.length, html: serversBlock(servers) });
-    if (canAdmins) tabs.push({ id: 'admins', label: '👥 Admins', n: (adm.admins || []).length, html: adminsBlock(adm.admins || [], servers) });
-    if (canReview) tabs.push({ id: 'revisiones', label: '🔬 Revisiones', html: reviewsBlock(rev) });
-    if (master) tabs.push({ id: 'detecciones', label: '🧬 Detecciones', n: sug.pending || 0, html: suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) });
+    if (!isSb) {
+      if (master && ov) tabs.push({ id: 'resumen', label: '📊 Resumen', n: (al && al.unread) || 0, html: overviewBlock(ov) + (al ? alertsBlock(al.alerts || [], al.unread || 0) : '') });
+      if (master) tabs.push({ id: 'servidores', label: '🖥️ Servidores', n: servers.length, html: serversBlock(servers) });
+      if (canAdmins) tabs.push({ id: 'admins', label: '👥 Admins', n: (adm.admins || []).length, html: adminsBlock(adm.admins || [], servers) });
+      if (canReview) tabs.push({ id: 'revisiones', label: '🔬 Revisiones', html: reviewsBlock(rev) });
+      if (master) tabs.push({ id: 'detecciones', label: '🧬 Detecciones', n: sug.pending || 0, html: suggestionsBlock(sug.suggestions || [], sugRules, sug.pending || 0) });
+    }
     tabs.push({ id: 'informes', label: '📄 Informes', n: rows.length, html: informesHtml });
-    tabs.push({ id: 'solicitudes', label: '🗂️ Solicitudes', n: (req.pending || 0) + (scan.pending || 0), html: scanRequestsBlock(scan.requests || [], scan.pending || 0) + accessCodesBlock(codes.codes || []) + requestsBlock(req.requests || [], req.pending || 0) });
-    tabs.push({ id: 'sistema', label: '🧾 Sistema', n: (uns.uninstalls || []).length, html: uninstallsBlock(uns.uninstalls || []) + (master && au ? auditBlock(au.audit || []) : '') });
+    if (!isSb) {
+      tabs.push({ id: 'solicitudes', label: '🗂️ Solicitudes', n: (req.pending || 0) + (scan.pending || 0), html: scanRequestsBlock(scan.requests || [], scan.pending || 0) + accessCodesBlock(codes.codes || []) + requestsBlock(req.requests || [], req.pending || 0) });
+      tabs.push({ id: 'sistema', label: '🧾 Sistema', n: (uns.uninstalls || []).length, html: uninstallsBlock(uns.uninstalls || []) + (master && au ? auditBlock(au.audit || []) : '') });
+    }
     $('adminlist').innerHTML = adminTabsHtml(tabs);
     $('adminlist').onclick = async e => {
       const g = a => e.target.getAttribute && e.target.getAttribute(a);
