@@ -16,6 +16,7 @@ window.CS_I18N = { en: {
 "Solicitar borrado": "Request deletion",
 "Admin": "Admin",
 "Mi comunidad": "My community",
+"CheatSweep (web)": "CheatSweep (site)",
 "Admin 🔒": "Admin 🔒",
 "Panel (dueño) 👑": "Panel (owner) 👑",
 "Panel (moderador) 🛡️": "Panel (moderator) 🛡️",

@@ -211,6 +211,9 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .sweep-star .menu-item .lbl { position: absolute; left: 50%; top: 50%; font-size: 11px;
   color: #c5cedb; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
 .sweep-star .menu-item.on .lbl { color: #fff; font-weight: 700; }
+/* Links a las webs (fuera del sitio): mismo circulo, pero en tono azul para distinguirlos. */
+.sweep-star .menu-item.ext { border-color: #2f6fb0; color: #7cbcf0; }
+.sweep-star .menu-item.ext:hover { background: #16283c; color: #fff; }
 </style>
 </head>
 <body>
@@ -256,6 +259,19 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     <span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M21 20c0-2.4-1.7-4.2-4-4.8"/></svg></span>
     <span class="lbl">Mi comunidad</span>
   </a>
+  <!-- Links a las webs (en la burbuja, no en el pie): abren en una pestaña nueva. -->
+  <a class="menu-item ext" href="https://sentinelban.duckdns.org/" target="_blank" rel="noopener">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 9.6-4-1.2-7-5-7-9.6V6z"/></svg></span>
+    <span class="lbl">SentinelBan</span>
+  </a>
+  <a class="menu-item ext" href="https://gnao20.github.io/CheatSweep-frontend/" target="_blank" rel="noopener">
+    <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.7 2.7 2.7 15.3 0 18M12 3c-2.7 2.7-2.7 15.3 0 18"/></svg></span>
+    <span class="lbl">CheatSweep (web)</span>
+  </a>
+  <a class="menu-item ext" href="https://github.com/GNAO20/scaner-cs-1.6-PC-APPANDROID-WEBs" target="_blank" rel="noopener">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span>
+    <span class="lbl">GitHub</span>
+  </a>
 </div>
 <div id="netbar" class="netbar" hidden></div>
 <div class="cookiebar" id="cookiebar" hidden>
@@ -276,9 +292,6 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
       <a href="#/privacidad">🔒 Política de privacidad</a>
       <a href="#/soporte">🛠️ Soporte</a>
       <a href="#/comunidad">🏰 Mi comunidad</a>
-      <a href="https://sentinelban.duckdns.org/" target="_blank" rel="noopener">🛡️ SentinelBan</a>
-      <a href="https://gnao20.github.io/CheatSweep-frontend/" target="_blank" rel="noopener">🌐 CheatSweep (web)</a>
-      <a href="https://github.com/GNAO20/scaner-cs-1.6-PC-APPANDROID-WEBs" target="_blank" rel="noopener">🐙 GitHub · escáner CS 1.6</a>
     </nav>
     <span class="sign">🛡️ CheatSweep &middot; creado por <b>Akanetendo</b></span>
     <span class="legal">&copy; 2026-2035 Akanetendo &middot; Todos los derechos reservados &middot; Código, diseño e idea registrados. Prohibida la copia total o parcial.</span>
