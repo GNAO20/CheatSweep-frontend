@@ -1195,6 +1195,24 @@ function closeMenus(){
   });
   notifyHostChrome(false);
 }
+// Enlaces externos del menu (SentinelBan, CheatSweep web, GitHub). Si esta web va embebida en la
+// app SentinelBan (o en su hub), NO deben navegar el recuadro de arriba: eso dejaba al usuario
+// atrapado en una web dentro de la app, sin poder volver. Le pedimos al padre que los abra en el
+// navegador del sistema. Abierta sola (navegador normal) siguen abriendo en pestana nueva.
+(function sbExternalMenu(){
+  let embedded = false;
+  try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+  if (!embedded) return;
+  document.querySelectorAll('.menu-item.ext[href]').forEach(function (a) {
+    a.removeAttribute('target');
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      const url = a.getAttribute('href');
+      closeMenus();
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sb-open-ext', url: url }, '*'); } catch (e) { }
+    });
+  });
+})();
 // Al cambiar el tamanio (por ejemplo al girar el telefono o cuando la app esconde sus barras y
 // el recuadro crece) la estrella abierta se vuelve a repartir para quedar centrada. Lo hacemos
 // ahora y, por las dudas, un instante despues, cuando el recuadro termino de asentarse: asi la
