@@ -23,7 +23,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
   background: radial-gradient(1200px 720px at 50% -8%, rgba(76,175,80,.12), transparent 60%),
               linear-gradient(180deg, rgba(6,9,13,.66) 0%, rgba(6,9,13,.86) 50%, rgba(6,9,13,.95) 100%); }
 a { color: #5aa9e6; text-decoration: none; } a:hover { text-decoration: underline; }
-.top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; transition: transform .28s ease, box-shadow .28s ease; }
+.top { background: rgba(12,16,22,.85); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); border-bottom: 2px solid #2e7d32; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: sticky; top: 30px; z-index: 10; transition: transform .28s ease, box-shadow .28s ease; }
 .top.hide { transform: translateY(-100%); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
 .top .logo { font-size: 1.4em; font-weight: 700; color: #4caf50; }
 /* Selector de idioma (ES/EN): misma pildora que la app de SentinelBan. */
@@ -152,7 +152,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .fld input, .fld select, .fld textarea { display: block; width: 100%; margin-top: 5px; }
 .fld textarea { background: #0b0e13; border: 1px solid #2c3646; color: #fff; padding: 9px 10px; border-radius: 3px; font-size: 1em; font-family: inherit; resize: vertical; min-height: 70px; }
 /* Panel de admin en SUBVENTANAS (pestañas): se ve una seccion por vez, sin bajar y subir con scroll */
-.admtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 8px; position: sticky; top: 58px; z-index: 8;
+.admtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 8px; position: sticky; top: 88px; z-index: 8;
   background: rgba(12,16,22,.94); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
   border: 1px solid rgba(46,58,76,.75); border-radius: 8px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
 .admtab { background: #182030; color: #aab4c3; border: 1px solid #2c3646; padding: 8px 14px; border-radius: 999px; font-size: .9em; font-weight: 600; }
@@ -215,7 +215,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .sweep-star .menu-item.ext { border-color: #2f6fb0; color: #7cbcf0; }
 .sweep-star .menu-item.ext:hover { background: #16283c; color: #fff; }
 /* Cintilla: ultimos escaneos (nick, servidor, veredicto y % de cheat). El movimiento lo maneja JS. */
-.ticker { overflow: hidden; background: #07110b; border-bottom: 1px solid #2e7d32; height: 30px; display: flex; align-items: center; }
+.ticker { position: sticky; top: 0; z-index: 12; overflow: hidden; background: #07110b; border-bottom: 1px solid #2e7d32; height: 30px; display: flex; align-items: center; }
 .ticker-track { display: inline-flex; align-items: center; gap: 26px; white-space: nowrap; will-change: transform; padding-left: 12px; }
 .tk { font-size: 12.5px; color: #aab4c3; }
 .tk b { color: #e6eef6; font-weight: 600; }
