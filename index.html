@@ -1036,21 +1036,34 @@ function layoutStar(star){
   const vw = window.innerWidth, vh = window.innerHeight;
   const cx = vw / 2, cy = vh / 2;
   const n = items.length || 1;
-  const L = 38;
-  let maxHalf = 30;
+  const ITEM = 26;    // radio del circulo del item (52 px)
+  const L = 38;       // cuanto se empuja la etiqueta hacia afuera
+  const M = 8;        // margen minimo respecto del borde
+  let maxHalf = 34;   // media de la etiqueta mas larga (tope defensivo)
   items.forEach(el => { const l = el.querySelector('.lbl'); if (l) maxHalf = Math.max(maxHalf, l.offsetWidth / 2); });
-  let R = Math.min(vw / 2 - 8 - L - maxHalf, vh / 2 - 56);
-  R = Math.max(R, (52 * n) / (2 * Math.PI), 64);
+  // Radio: lo mas grande posible, pero dejando entrar el item Y su etiqueta a lo ancho y a lo alto.
+  let R = Math.min(vw / 2 - M - L - maxHalf, vh / 2 - M - L - 8);
+  R = Math.max(R, 62, (54 * n) / (2 * Math.PI));
   const hub = star.querySelector('.hub');
   if (hub) { hub.style.left = cx + 'px'; hub.style.top = cy + 'px'; }
   items.forEach((el, i) => {
     const ang = -Math.PI / 2 + i * (2 * Math.PI / n);   // arranca arriba y gira
     const dx = Math.cos(ang), dy = Math.sin(ang);
-    el.style.left = (cx + dx * R) + 'px';
-    el.style.top  = (cy + dy * R) + 'px';
+    // El circulo del item nunca sale de la pantalla (clave en horizontal y en pantallas chicas).
+    const x = Math.min(Math.max(cx + dx * R, M + ITEM), vw - M - ITEM);
+    const y = Math.min(Math.max(cy + dy * R, M + ITEM + 10), vh - M - ITEM - 10);
+    el.style.left = x + 'px';
+    el.style.top  = y + 'px';
     el.style.animationDelay = (i * 22) + 'ms';
     const lbl = el.querySelector('.lbl');
-    if (lbl) lbl.style.transform = 'translate(calc(-50% + ' + (dx * L) + 'px), calc(-50% + ' + (dy * L) + 'px))';
+    if (lbl) {
+      const hw = lbl.offsetWidth / 2, hh = lbl.offsetHeight / 2;
+      // Empuje hacia afuera, recortado para que la etiqueta tampoco se salga del borde.
+      let ox = dx * L, oy = dy * L;
+      ox = Math.min(Math.max(ox, M + hw - x), vw - M - hw - x);
+      oy = Math.min(Math.max(oy, M + hh - y), vh - M - hh - y);
+      lbl.style.transform = 'translate(calc(-50% + ' + ox + 'px), calc(-50% + ' + oy + 'px))';
+    }
   });
 }
 // Avisa a la app (cuando esta web va embebida en su recuadro) que abrimos o cerramos el menu
@@ -1074,12 +1087,23 @@ function closeMenus(){
   });
   notifyHostChrome(false);
 }
-// Al cambiar el tamanio (por ejemplo cuando la app esconde sus barras y el recuadro crece) la
-// estrella abierta se vuelve a repartir para quedar centrada en el espacio nuevo.
-window.addEventListener('resize', function () {
+// Al cambiar el tamanio (por ejemplo al girar el telefono o cuando la app esconde sus barras y
+// el recuadro crece) la estrella abierta se vuelve a repartir para quedar centrada. Lo hacemos
+// ahora y, por las dudas, un instante despues, cuando el recuadro termino de asentarse: asi la
+// estrella nunca queda a medio camino ni con items cortados.
+let _starT = 0;
+function relayoutStar() {
   const open = document.querySelector('.sweep-star.open');
-  if (open) layoutStar(open);
-});
+  if (!open) return;
+  layoutStar(open);
+  clearTimeout(_starT);
+  _starT = setTimeout(function () {
+    const o = document.querySelector('.sweep-star.open');
+    if (o) layoutStar(o);
+  }, 300);
+}
+window.addEventListener('resize', relayoutStar);
+window.addEventListener('orientationchange', relayoutStar);
 
 // Numero de informe embebido en el link, en CUALQUIERA de sus formas. El programa
 // (y otras apps) abren la web con el informe directo; aceptamos los formatos
