@@ -1027,6 +1027,7 @@ function toggleMenu(btn){
   btn.classList.add('open');
   btn.setAttribute('aria-expanded', 'true');
   layoutStar(star);
+  notifyHostChrome(true);
 }
 // Reparte los items en circulo alrededor del centro de la pantalla y empuja la
 // etiqueta de cada uno hacia afuera, asi el conjunto se lee como una estrella.
@@ -1052,13 +1053,33 @@ function layoutStar(star){
     if (lbl) lbl.style.transform = 'translate(calc(-50% + ' + (dx * L) + 'px), calc(-50% + ' + (dy * L) + 'px))';
   });
 }
+// Avisa a la app (cuando esta web va embebida en su recuadro) que abrimos o cerramos el menu
+// en estrella, para que esconda su encabezado y su barra de abajo y la estrella tenga toda la
+// pantalla. Si la web se abre sola (navegador), no hay a quien avisar.
+let _hostChrome = false;
+function notifyHostChrome(open){
+  open = !!open;
+  if (open === _hostChrome) return;
+  _hostChrome = open;
+  try {
+    if (window.parent && window.parent !== window)
+      window.parent.postMessage({ type: 'sb-chrome', open: open }, '*');
+  } catch (e) { }
+}
 function closeMenus(){
   document.querySelectorAll('.sweep-star').forEach(s => s.classList.remove('open'));
   document.querySelectorAll('.sweep-fab').forEach(b => {
     b.classList.remove('open');
     b.setAttribute('aria-expanded', 'false');
   });
+  notifyHostChrome(false);
 }
+// Al cambiar el tamanio (por ejemplo cuando la app esconde sus barras y el recuadro crece) la
+// estrella abierta se vuelve a repartir para quedar centrada en el espacio nuevo.
+window.addEventListener('resize', function () {
+  const open = document.querySelector('.sweep-star.open');
+  if (open) layoutStar(open);
+});
 
 // Numero de informe embebido en el link, en CUALQUIERA de sus formas. El programa
 // (y otras apps) abren la web con el informe directo; aceptamos los formatos
