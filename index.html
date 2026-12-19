@@ -2496,5 +2496,7 @@ initCookies();
 // Al saber si sos admin, volvemos a pintar la vista para mostrar los botones/columnas de admin.
 refreshAdmin().then(me => { if (me && me.admin) route(); });
 </script>
+<!-- Aviso en caliente: si la plataforma entra en mantenimiento, tapa la pagina con el cartel. -->
+<script src="assets/maintenance.js?v=1.0"></script>
 </body>
 </html>
