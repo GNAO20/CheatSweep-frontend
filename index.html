@@ -214,9 +214,24 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 /* Links a las webs (fuera del sitio): mismo circulo, pero en tono azul para distinguirlos. */
 .sweep-star .menu-item.ext { border-color: #2f6fb0; color: #7cbcf0; }
 .sweep-star .menu-item.ext:hover { background: #16283c; color: #fff; }
+/* Cintilla: ultimos escaneos (nick, servidor, veredicto y % de cheat). El movimiento lo maneja JS. */
+.ticker { overflow: hidden; background: #07110b; border-bottom: 1px solid #2e7d32; height: 30px; display: flex; align-items: center; }
+.ticker-track { display: inline-flex; align-items: center; gap: 26px; white-space: nowrap; will-change: transform; padding-left: 12px; }
+.tk { font-size: 12.5px; color: #aab4c3; }
+.tk b { color: #e6eef6; font-weight: 600; }
+.tk .srv { color: #4caf50; }
+.tk .vr, .tk .pct { font-weight: 700; }
+.tk .tdot { margin-right: 1px; }
+.tk.b-cheat .tdot, .tk.b-cheat .vr, .tk.b-cheat .pct { color: #e5484d; }
+.tk.b-warn .tdot, .tk.b-warn .vr, .tk.b-warn .pct { color: #f0883e; }
+.tk.b-susp .tdot, .tk.b-susp .vr, .tk.b-susp .pct { color: #e3b341; }
+.tk.b-clean .tdot, .tk.b-clean .vr, .tk.b-clean .pct { color: #2ecc71; }
 </style>
 </head>
 <body>
+<!-- Cintilla: ultimos escaneos (nick, servidor, veredicto y % de cheat). -->
+<div class="ticker"><div class="ticker-track" id="ticker-track">
+  <span class="tk">Conectando con los escaneos…</span></div></div>
 <div class="top">
   <span class="logo">🛡️ CheatSweep</span>
   <!-- Burbuja del menu de secciones: en la barra de arriba. -->
@@ -524,6 +539,81 @@ let ADMIN = { admin: false, master: false, name: '', role: '', scope: '', perms:
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const baseName = p => String(p || '').replace(/\\/g, '/').split('/').pop() || '';
+
+// --- Cintilla: ultimos escaneos (mismo criterio y colores que en la app). ---
+const SWEEP_TICKER_API = API_URL + '/api/public/reports?limit=20';
+// Nivel por porcentaje de cheat. El texto va en espanol: el motor i18n (CS_I18N) lo traduce solo.
+function tickerLevel(pct){
+  if (pct >= 80) return { cls: 'b-cheat', v: 'Cheat' };
+  if (pct >= 70) return { cls: 'b-warn', v: 'Sospechoso' };
+  if (pct >= 50) return { cls: 'b-susp', v: 'Sospechoso' };
+  if (pct >= 20) return { cls: 'b-warn', v: 'Sospechoso' };
+  return { cls: 'b-clean', v: 'Limpio' };
+}
+function tickerOrigin(r){
+  const o = r.origen || r.origin || r.solicitado;
+  if (o === true || o === 'solicitado' || o === 'requested') return 'Solicitado';
+  if (o === 'voluntario' || o === 'voluntary') return 'Voluntario';
+  return '';
+}
+function tickerItem(r){
+  const pct = Math.max(0, Math.min(100, Math.round(Number(r.puntaje) || 0)));
+  const lvl = tickerLevel(pct);
+  const org = tickerOrigin(r);
+  const nick = esc(r.nick || 'sin nick');
+  const server = esc(r.servidor_nombre || r.servidor || 'CheatSweep');
+  return '<span class="tk ' + lvl.cls + '"><span class="tdot">●</span><b>' + nick + '</b> · ' +
+    '<span class="srv">' + server + '</span> · <span class="vr">' + lvl.v + '</span>' +
+    (org ? ' · <span class="org">' + org + '</span>' : '') + ' · <span class="pct">' + pct + '%</span></span>';
+}
+// Deslizamiento continuo por JS: calza sin saltos al repetir el contenido.
+let _tkRAF = 0, _tkOff = 0, _tkW = 0, _tkLast = 0, _tkOne = '';
+const _TK_GAP = 26;
+const _TK_VEL = 42;
+function tkStart(){
+  if (_tkRAF) cancelAnimationFrame(_tkRAF);
+  _tkOff = 0; _tkLast = 0;
+  const track = $('ticker-track');
+  if (!track) return;
+  function step(ts){
+    if (!_tkLast) _tkLast = ts;
+    let dt = (ts - _tkLast) / 1000;
+    _tkLast = ts;
+    if (dt > 0.12) dt = 0.12;
+    if (_tkW > 0){
+      _tkOff += _TK_VEL * dt;
+      if (_tkOff >= _tkW) _tkOff -= _tkW;
+      track.style.transform = 'translate3d(' + (-_tkOff).toFixed(2) + 'px,0,0)';
+    }
+    _tkRAF = requestAnimationFrame(step);
+  }
+  _tkRAF = requestAnimationFrame(step);
+}
+function tkRender(){
+  const track = $('ticker-track');
+  if (!track || !_tkOne) return;
+  const box = (track.parentElement && track.parentElement.clientWidth) || window.innerWidth;
+  track.innerHTML = _tkOne;
+  _tkW = Math.max(1, Math.round(track.scrollWidth) + _TK_GAP);
+  // Copias pares para que el bucle calce exacto (avanza una copia = ancho + gap).
+  let copies = Math.min(60, Math.max(2, Math.ceil((box * 2) / _tkW) + 1));
+  if (copies % 2) copies++;
+  track.innerHTML = _tkOne.repeat(copies);
+  tkStart();
+}
+async function loadTicker(){
+  const track = $('ticker-track');
+  if (!track) return;
+  try {
+    const r = await fetch(SWEEP_TICKER_API, { cache: 'no-store' });
+    const d = await r.json();
+    const rep = (d && d.reports) || [];
+    if (!rep.length){ track.innerHTML = '<span class="tk">Todavía no hay escaneos recientes. ¡Sé el primero!</span>'; _tkOne = ''; return; }
+    _tkOne = rep.map(tickerItem).join('');
+    tkRender();
+  } catch (e) { /* sin conexion: queda lo ultimo que se mostro */ }
+}
+window.addEventListener('resize', () => { if (_tkOne) tkRender(); });
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '--' : d.toLocaleString(); };
 // Decision de un hallazgo (Es hack / Falso positivo): la clave con la que se cruza una review es (regla, archivo, titulo).
 const RLBL = { dueno: 'dueño', admin: 'admin', mod: 'moderador', staff: 'staff' };
@@ -2492,6 +2582,8 @@ window.addEventListener('beforeunload', sbSaveScroll);
 route();
 loadVisits(true);
 setInterval(() => loadVisits(false), 25000);
+loadTicker();
+setInterval(loadTicker, 60000);
 initCookies();
 // Al saber si sos admin, volvemos a pintar la vista para mostrar los botones/columnas de admin.
 refreshAdmin().then(me => { if (me && me.admin) route(); });

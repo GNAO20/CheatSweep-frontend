@@ -8,6 +8,13 @@ window.CS_I18N = { en: {
 "Visitas a la web": "Site visits",
 "creado por": "created by",
 
+// --- cintilla de escaneos
+"Conectando con los escaneos…": "Connecting to the scans…",
+"Todavía no hay escaneos recientes. ¡Sé el primero!": "No recent scans yet. Be the first!",
+"Solicitado": "Requested",
+"Voluntario": "Voluntary",
+"Cheat": "Cheat",
+
 // --- menu de secciones
 "Inicio": "Home",
 "Escaneos": "Scans",
