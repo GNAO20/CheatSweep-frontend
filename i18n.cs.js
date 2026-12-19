@@ -44,6 +44,12 @@ window.CS_I18N = { en: {
 "🏰 Mi comunidad": "🏰 My community",
 "🛡️ CheatSweep · creado por": "🛡️ CheatSweep · created by",
 "© 2026-2035 Akanetendo · Todos los derechos reservados · Código, diseño e idea registrados. Prohibida la copia total o parcial.": "© 2026-2035 Akanetendo · All rights reserved · Code, design and concept registered. Copying in whole or in part is prohibited.",
+"⚖️ Términos (ES/EN)": "⚖️ Terms (ES/EN)",
+
+// --- cartel legal (primer uso)
+"⚖️ Términos de Uso y Política de Privacidad": "⚖️ Terms of Use and Privacy Policy",
+"Al usar CheatSweep (programa, app y webs) aceptás nuestros Términos de Uso y nuestra Política de Privacidad. CheatSweep solo lee y reporta y no modifica archivos. No nos hacemos responsables por daños, falsos positivos o negativos, baneos erróneos, interrupciones del servicio ni el uso que terceros hagan de los informes. Usás el Software bajo tu propio riesgo.": "By using CheatSweep (program, app and websites) you accept our Terms of Use and Privacy Policy. CheatSweep only reads and reports and does not modify files. We are not liable for damages, false positives or negatives, wrongful bans, service interruptions or how third parties use the reports. You use the Software at your own risk.",
+"Ver términos completos (ES/EN)": "View full terms (ES/EN)",
 
 // --- aviso de cookies
 "🍪 Usamos almacenamiento propio del navegador (cookies y": "🍪 We use the browser's own storage (cookies and",

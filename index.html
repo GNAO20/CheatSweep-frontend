@@ -118,6 +118,15 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .cookiebar[hidden] { display: none; }
 .cookiebar span { color: #c5cedb; font-size: .88em; flex: 1 1 340px; } .cookiebar a { color: #5aa9e6; }
 .cookiebar button { flex: 0 0 auto; }
+/* Cartel legal (primer uso): obliga a aceptar los terminos y la politica de privacidad.
+   Es el respaldo ante cualquier reclamo futuro. Texto completo en #/terminos. */
+.legalmodal { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.legalmodal[hidden] { display: none; }
+.legalmodal .lm-card { width: 100%; max-width: 470px; background: #0f141c; border: 1px solid #2e7d32; border-radius: 8px; padding: 18px; max-height: 86vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.legalmodal h2 { margin: 0 0 10px; font-size: 1.12em; color: #fff; }
+.legalmodal p { margin: 0 0 12px; color: #c5cedb; font-size: .92em; line-height: 1.55; }
+.legalmodal .lm-links { margin: 0 0 14px; } .legalmodal .lm-links a { color: #5aa9e6; }
+.legalmodal .lm-links .warn { color: #ff8a80; }
 /* Paginas legales (licencia / privacidad / soporte) */
 .legalpage h3 { color: #fff; margin: 16px 0 6px; font-size: 1em; }
 .legalpage p, .legalpage li { line-height: 1.55; }
@@ -293,6 +302,14 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   <span>🍪 Usamos almacenamiento propio del navegador (cookies y <code>localStorage</code>) solo para que la web funcione: recordar tu clave de admin, guardar tus informes sin conexión y tu preferencia de cookies. No usamos cookies de publicidad ni te rastreamos. Detalles en la <a href="#/privacidad">Política de privacidad</a>.</span>
   <button id="cookieok">Aceptar</button>
 </div>
+<div class="legalmodal" id="legalmodal" hidden>
+  <div class="lm-card" role="dialog" aria-modal="true" aria-labelledby="lm-title">
+    <h2 id="lm-title">⚖️ Términos de Uso y Política de Privacidad</h2>
+    <p>Al usar CheatSweep (programa, app y webs) aceptás nuestros Términos de Uso y nuestra Política de Privacidad. CheatSweep solo lee y reporta y no modifica archivos. No nos hacemos responsables por daños, falsos positivos o negativos, baneos erróneos, interrupciones del servicio ni el uso que terceros hagan de los informes. Usás el Software bajo tu propio riesgo.</p>
+    <div class="lm-links"><a class="warn" href="#/terminos">Ver términos completos (ES/EN)</a></div>
+    <button class="btn" id="legalok">Acepto</button>
+  </div>
+</div>
 <div class="wrap" id="view"></div>
 <footer class="sitefoot">
   <div class="wrap">
@@ -305,6 +322,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
       <a href="#/guardados">📴 Informes guardados</a>
       <a href="#/licencia">📄 Acuerdo de licencia</a>
       <a href="#/privacidad">🔒 Política de privacidad</a>
+      <a href="#/terminos">⚖️ Términos (ES/EN)</a>
       <a href="#/soporte">🛠️ Soporte</a>
       <a href="#/comunidad">🏰 Mi comunidad</a>
     </nav>
@@ -1244,6 +1262,7 @@ function route() {
   else if (h === '/limpiar') { setNav('nav-clean'); viewClean(); }
   else if (h === '/licencia') { setNav(''); viewLicense(); }
   else if (h === '/privacidad') { setNav(''); viewPrivacy(); }
+  else if (h === '/terminos') { setNav(''); viewTerms(); }
   else if (h === '/soporte') { setNav(''); viewSupport(); }
   else if ((m = h.match(/^\/solicitar(?:\?n=(\d+))?$/))) { setNav('nav-req'); viewRequest(m && m[1] ? +m[1] : 0); }
   else if (h === '/guardados') { setNav(''); viewSaved(); }
@@ -1882,6 +1901,45 @@ function viewPrivacy() {
     </div>`;
 }
 
+// Términos de Uso y Política de Privacidad, en ESPAÑOL (Latinoamérica) e INGLÉS, en la misma
+// página (no depende del selector de idioma). Es la versión pública que respalda el consentimiento.
+function viewTerms() {
+  $('view').innerHTML = `
+    <h2 style="margin-top:6px">⚖️ Términos de Uso y Política de Privacidad</h2>
+    <p class="muted" style="margin-bottom:12px">Español (Latinoamérica) e inglés · Última actualización: 19/12/2026</p>
+    <div class="box legalpage">
+      <div class="note" style="border-left:3px solid #e5484d;padding:10px 12px;background:rgba(229,72,77,.12);border-radius:6px;margin-bottom:14px">
+        <b>Al instalar o usar CheatSweep (programa, app o webs) aceptás estos Términos de Uso y esta Política de Privacidad en su totalidad.</b> Si no estás de acuerdo, no los uses. / <b>By installing or using CheatSweep (program, app or websites) you accept these Terms of Use and this Privacy Policy in full.</b> If you disagree, do not use them.
+      </div>
+
+      <h3>Español (Latinoamérica)</h3>
+      <p><b>1. Aceptación.</b> Al instalar o usar CheatSweep, la app SentinelBan, el plugin de servidor o cualquiera de sus webs (el «Software»), aceptás estos términos y esta política. Si no estás de acuerdo, no los uses.</p>
+      <p><b>2. Qué hace CheatSweep.</b> Es una herramienta de detección de trampas que revisa tu PC (procesos, archivos, DLLs, mods, rastros y drivers) y genera un informe. <b>NO modifica, NO borra y NO repara archivos: solo lee y reporta.</b></p>
+      <p><b>3. Uso permitido.</b> Usás el Software <b>bajo tu exclusiva responsabilidad</b>; sos responsable de tener autorización para escanear el equipo donde lo ejecutás. Prohibido el mal uso, revenderlo, redistribuirlo o hacerlo pasar por propio.</p>
+      <p><b>4. Datos recopilados.</b> Resultados del escaneo (procesos, archivos, rutas, hashes, hallazgos), identificación en la partida (nick, SteamID, IP y puerto del servidor), datos de cuenta (email; la contraseña se guarda cifrada) y datos técnicos (versión, sistema e idioma).</p>
+      <p><b>5. Para qué y con quién.</b> Para detectar trampas, mostrar el informe al administrador que pidió el escaneo y administrar tu cuenta. <b>No vendemos tus datos.</b> Solo se comparten con el servicio de nube/hosting que usás y cuando la ley lo exija.</p>
+      <p><b>6. Escaneo en el servidor.</b> Si un admin lo pide en plena partida, tener CheatSweep instalado y el juego abierto puede ser <b>obligatorio</b> para seguir jugando. El escaneo corre local en tu PC y el informe se sube solo a la web.</p>
+      <p><b>7. Sin garantías.</b> El Software se entrega «tal cual», sin garantía alguna. No garantizamos que detecte el 100% de las trampas, esté libre de errores o funcione sin interrupciones.</p>
+      <p><b>8. Limitación de responsabilidad.</b> En la máxima medida que permita la ley, el autor y los responsables <b>NO nos hacemos responsables</b> por daños directos o indirectos, pérdida de datos, falsos positivos o negativos, baneos erróneos, interrupciones del servicio ni por el uso que terceros hagan de los informes. <b>Usás el Software bajo tu propio riesgo.</b></p>
+      <p><b>9. Cambios.</b> Podemos actualizar estos términos; la versión vigente es la publicada en las webs oficiales, y el uso continuado implica que los aceptás.</p>
+      <p><b>10. Contacto.</b> Escribinos a <a href="mailto:cheatsweepsoporte@gmail.com">cheatsweepsoporte@gmail.com</a> para acceder, corregir o borrar tus datos.</p>
+
+      <h3>English</h3>
+      <p><b>1. Acceptance.</b> By installing or using CheatSweep, the SentinelBan app, the server plugin or any of their websites (the «Software»), you accept these terms and this policy. If you disagree, do not use them.</p>
+      <p><b>2. What CheatSweep does.</b> It is a cheat-detection tool that inspects your PC (processes, files, DLLs, mods, traces and drivers) and produces a report. <b>It does NOT modify, delete or repair files: it only reads and reports.</b></p>
+      <p><b>3. Permitted use.</b> You use the Software <b>at your own risk and responsibility</b>; you are responsible for having authorization to scan the machine you run it on. Misuse, reselling, redistributing or passing it off as your own is prohibited.</p>
+      <p><b>4. Data we collect.</b> Scan results (processes, files, paths, hashes, findings), game identifiers (nick, SteamID, server IP and port), account data (email; the password is stored encrypted) and technical data (version, OS and language).</p>
+      <p><b>5. Why and with whom.</b> To detect cheats, show the report to the admin who requested the scan and manage your account. <b>We do not sell your data.</b> It is shared only with the cloud/hosting service you use and when required by law.</p>
+      <p><b>6. In-server scanning.</b> If an admin requests it mid-game, having CheatSweep installed and the game open may be <b>mandatory</b> to keep playing. The scan runs locally on your PC and the report is uploaded automatically to the website.</p>
+      <p><b>7. No warranty.</b> The Software is provided «as is», without warranty of any kind. We do not warrant that it detects 100% of cheats, is error-free or runs uninterrupted.</p>
+      <p><b>8. Limitation of liability.</b> To the maximum extent permitted by law, the author and those responsible <b>are NOT liable</b> for direct or indirect damages, data loss, false positives or negatives, wrongful bans, service interruptions, or how third parties use the reports. <b>You use the Software at your own risk.</b></p>
+      <p><b>9. Changes.</b> We may update these terms; the current version is the one published on the official websites, and continued use means you accept it.</p>
+      <p><b>10. Contact.</b> Write to <a href="mailto:cheatsweepsoporte@gmail.com">cheatsweepsoporte@gmail.com</a> to access, correct or delete your data.</p>
+
+      <p class="muted" style="margin-top:14px">© 2026-2035 Akanetendo. Todos los derechos reservados / All rights reserved.</p>
+    </div>`;
+}
+
 const SUPPORT_EMAIL = 'cheatsweepsoporte@gmail.com';
 
 function copyEmail(btn) {
@@ -2481,6 +2539,21 @@ function initCookies() {
   $('cookieok').onclick = () => { try { localStorage.setItem(COOKIE_KEY, '1'); } catch (e) { } bar.hidden = true; };
 }
 
+// Cartel legal de primer uso: si no se acepto, se muestra y no deja pasar hasta tocar "Acepto".
+// La aceptacion queda guardada como constancia (version + fecha).
+const LEGAL_KEY = 'cheatsweep_legal_ok';
+const LEGAL_VERSION = '2026-12-19';
+function initLegal() {
+  const m = $('legalmodal'); if (!m) return;
+  let ok = ''; try { ok = localStorage.getItem(LEGAL_KEY) || ''; } catch (e) { }
+  if (ok === LEGAL_VERSION) { m.hidden = true; return; }
+  m.hidden = false;
+  $('legalok').onclick = () => {
+    try { localStorage.setItem(LEGAL_KEY, LEGAL_VERSION); localStorage.setItem(LEGAL_KEY + '_fecha', new Date().toISOString()); } catch (e) { }
+    m.hidden = true;
+  };
+}
+
 // Revisión de hallazgos (solo admin): en cada informe, cada hallazgo se puede ACEPTAR como hack o DESCARTAR
 // como falso positivo. La API guarda la decisión y los .exe la aplican solos en los próximos escaneos.
 $('view').onclick = async e => {
@@ -2585,6 +2658,7 @@ setInterval(() => loadVisits(false), 25000);
 loadTicker();
 setInterval(loadTicker, 60000);
 initCookies();
+initLegal();  // cartel de Términos y Privacidad al primer uso
 // Al saber si sos admin, volvemos a pintar la vista para mostrar los botones/columnas de admin.
 refreshAdmin().then(me => { if (me && me.admin) route(); });
 </script>
