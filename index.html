@@ -235,6 +235,35 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
 .tk.b-warn .tdot, .tk.b-warn .vr, .tk.b-warn .pct { color: #f0883e; }
 .tk.b-susp .tdot, .tk.b-susp .vr, .tk.b-susp .pct { color: #e3b341; }
 .tk.b-clean .tdot, .tk.b-clean .vr, .tk.b-clean .pct { color: #2ecc71; }
+/* Guia interactiva de secciones: recorta el boton del menu que explica y muestra una tarjeta.
+   Va por encima de la estrella (z-index 200) para poder senalar cada item. */
+.cs-guide { position: fixed; inset: 0; z-index: 300; }
+.cs-guide[hidden] { display: none; }
+.csg-dim { position: absolute; inset: 0; background: rgba(5,8,12,.82); }
+.csg-hole { position: absolute; border-radius: 50%; border: 2px solid #4caf50;
+  box-shadow: 0 0 0 9999px rgba(5,8,12,.82), 0 0 0 6px rgba(76,175,80,.22);
+  animation: csgpulse 1.8s ease-in-out infinite; }
+@keyframes csgpulse {
+  0%,100% { box-shadow: 0 0 0 9999px rgba(5,8,12,.82), 0 0 0 6px rgba(76,175,80,.22) }
+  50% { box-shadow: 0 0 0 9999px rgba(5,8,12,.82), 0 0 0 10px rgba(76,175,80,.34) }
+}
+.csg-tip { position: absolute; width: min(330px, calc(100% - 24px)); background: #182030;
+  border: 1px solid #2c3646; border-radius: 14px; padding: 14px; color: #e6eef6;
+  box-shadow: 0 14px 44px rgba(0,0,0,.6); animation: csgpop .18s ease-out; }
+@keyframes csgpop { from { transform: translateY(6px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
+.csg-count { font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #4caf50; }
+.csg-t { font-size: 15.5px; font-weight: 700; margin: 3px 0 4px; }
+.csg-d { font-size: 13px; color: #aab4c3; line-height: 1.45; }
+.csg-dots { display: flex; gap: 6px; margin: 12px 0 10px; }
+.csg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2c3646; }
+.csg-dots i.on { background: #4caf50; width: 16px; border-radius: 3px; }
+.csg-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.csg-actions .csg-skip { background: none; border: none; color: #aab4c3; font-size: 13px; padding: 8px 6px; cursor: pointer; }
+.csg-actions .csg-next { background: #388e3c; border: none; color: #fff; font-weight: 700; border-radius: 10px; padding: 9px 16px; cursor: pointer; }
+/* Boton "?" de la barra: repite la guia cuando el usuario quiera. */
+.csg-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #2c3646; background: #182030;
+  color: #aab4c3; font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; }
+.csg-btn:hover { background: #232b38; color: #fff; }
 </style>
 </head>
 <body>
@@ -249,6 +278,8 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     <span class="ico" id="sweep-cur-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>
   </button>
   <span class="visits" id="visits" title="Visitas a la web">👁️ <b>—</b></span>
+  <!-- Boton para repetir la guia de secciones cuando el usuario quiera. -->
+  <button class="csg-btn" id="cs-guide-btn" type="button" aria-label="Ver la guía" title="Ver la guía">?</button>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
 </div>
 <!-- Menu de secciones: la burbuja de la barra abre los items en circulo alrededor del centro. -->
@@ -391,7 +422,8 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     [/^Cargando el perfil de (.+)\.\.\.$/, 'Loading profile for $1...'],
     [/^El informe #(\d+) quedó en revisión\. Un administrador lo va a mirar\.$/, 'Report #$1 is under review. An admin will look at it.'],
     [/^📤 Tus firmas compartidas \((\d+)\)$/, '📤 Your shared signatures ($1)'],
-    [/^📥 Firmas de otras comunidades \((\d+)\)$/, '📥 Signatures from other communities ($1)']
+    [/^📥 Firmas de otras comunidades \((\d+)\)$/, '📥 Signatures from other communities ($1)'],
+    [/^Paso (\d+) de (\d+)$/, 'Step $1 of $2']
   ];
   function dyn(text) {
     for (var i = 0; i < RULES.length; i++) { if (RULES[i][0].test(text)) return text.replace(RULES[i][0], RULES[i][1]); }
@@ -2679,6 +2711,152 @@ initCookies();
 initLegal();  // cartel de Términos y Privacidad al primer uso
 // Al saber si sos admin, volvemos a pintar la vista para mostrar los botones/columnas de admin.
 refreshAdmin().then(me => { if (me && me.admin) route(); });
+</script>
+<!-- Guia interactiva: explica cada boton del menu de secciones y que hay adentro de cada uno.
+     Se muestra la primera vez y se puede repetir con el boton "?". Convencion: comentarios sin tildes. -->
+<div class="cs-guide" id="cs-guide" hidden>
+  <div class="csg-dim"></div>
+  <div class="csg-hole"></div>
+  <div class="csg-tip" role="dialog" aria-modal="true" aria-labelledby="csg-title">
+    <div class="csg-count"></div>
+    <div class="csg-t" id="csg-title"></div>
+    <div class="csg-d"></div>
+    <div class="csg-dots"></div>
+    <div class="csg-actions">
+      <button class="csg-skip" type="button"></button>
+      <button class="csg-next" type="button"></button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var over = document.getElementById('cs-guide');
+  var star = document.getElementById('sweep-star');
+  if (!over || !star) return;
+  var KEY = 'cs_guide_v1';
+  // Cada paso: selector del boton a resaltar + titulo y texto. Los textos en ES se traducen
+  // solos a EN porque el motor de idioma (i18n.cs.js) los matchea por texto exacto.
+  var STEPS = [
+    { sel:'#sweep-star .hub', t:'Menú de secciones', d:'Estos botones en círculo son las secciones de CheatSweep. Tocá uno para entrar.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-home"]', t:'Inicio', d:'Buscador y últimos informes: escribí un nick, servidor o número de informe para ver qué encontró CheatSweep.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-scans"]', t:'Escaneos', d:'Lista completa de escaneos: todos los informes que subieron los jugadores, con filtro por estado (limpio, sospechoso o con cheats).' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-stats"]', t:'Estadísticas', d:'Actividad de los últimos 30 días: informes por día, resumen por servidor y el top de jugadores.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-clean"]', t:'Cómo limpiar', d:'Guía paso a paso para sacar los trucos de tu PC: qué archivos mover o desinstalar según lo que marcó el informe.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-req"]', t:'Solicitar borrado', d:'Pedí que un administrador revise y borre un informe (por ejemplo, un falso positivo). No se borra solo.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-admin"]', t:'Admin', d:'Panel de administración: pegá tu clave o token para aprobar borrados, sancionar y ver la actividad.' },
+    { sel:'#sweep-star .menu-item[data-nav="nav-comunidad"]', t:'Mi comunidad', d:'Entrá con tu cuenta de SentinelBan para ver tus servidores, tus firmas y la federación entre comunidades.' },
+    { sel:'#sweep-star .menu-item.ext[href*="sentinelban"]', t:'SentinelBan', d:'Link a la web principal de SentinelBan: panel, apelaciones de sanciones y soporte.' },
+    { sel:'#sweep-star .menu-item.ext[href*="CheatSweep-frontend"]', t:'CheatSweep (web)', d:'Abrí esta misma web de CheatSweep en una pestaña nueva.' },
+    { sel:'#sweep-star .menu-item.ext[href*="github"]', t:'GitHub', d:'Código y descargas del escáner CheatSweep para PC, en GitHub.' }
+  ];
+  var g = { steps:[], i:0, open:false, veil:null };
+  var tip = over.querySelector('.csg-tip'), hole = over.querySelector('.csg-hole'), dim = over.querySelector('.csg-dim');
+
+  // Ancla visible (mide y devuelve el rect en coordenadas de pantalla); null si no existe/tapado.
+  function anchor(step){
+    var el = document.querySelector(step.sel);
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return null;
+    return { el: el, rect: r };
+  }
+
+  function paint(){
+    var s = g.steps[g.i], vw = window.innerWidth, vh = window.innerHeight;
+    tip.querySelector('.csg-count').textContent = 'Paso ' + (g.i + 1) + ' de ' + g.steps.length;
+    tip.querySelector('.csg-t').textContent = s.t;
+    tip.querySelector('.csg-d').textContent = s.d;
+    tip.querySelector('.csg-skip').textContent = 'Saltar';
+    tip.querySelector('.csg-next').textContent = (g.i === g.steps.length - 1) ? 'Entendido' : 'Siguiente';
+    tip.querySelector('.csg-dots').innerHTML = g.steps.map(function (_, k) {
+      return '<i class="' + (k === g.i ? 'on' : '') + '"></i>';
+    }).join('');
+    var a = anchor(s), rect = a ? a.rect : null;
+    if (rect && !(rect.bottom > 4 && rect.top < vh - 4 && rect.right > 4 && rect.left < vw - 4)) rect = null;
+    if (rect) {
+      var p = 8;
+      hole.style.display = ''; dim.style.display = 'none';
+      hole.style.left = Math.round(rect.left - p) + 'px';
+      hole.style.top = Math.round(rect.top - p) + 'px';
+      hole.style.width = Math.round(rect.width + p * 2) + 'px';
+      hole.style.height = Math.round(rect.height + p * 2) + 'px';
+    } else {
+      hole.style.display = 'none'; dim.style.display = ''; rect = null;
+    }
+    tip.style.left = '0px'; tip.style.top = '0px';
+    var tw = tip.offsetWidth, th = tip.offsetHeight, left, top;
+    if (!rect) {
+      left = Math.max(12, Math.round((vw - tw) / 2));
+      top = Math.max(64, Math.round((vh - th) / 2));
+    } else {
+      var above = (rect.top + rect.height / 2) > (vh * 0.5), gap = 16;
+      left = Math.round(rect.left + rect.width / 2 - tw / 2);
+      left = Math.max(12, Math.min(left, vw - tw - 12));
+      if (above) { top = Math.round(rect.top - th - gap); if (top < 12) top = Math.round(rect.bottom + gap); }
+      else { top = Math.round(rect.bottom + gap); if (top + th > vh - 12) top = Math.max(12, Math.round(rect.top - th - gap)); }
+      top = Math.max(12, Math.min(top, vh - th - 12));
+    }
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+
+  function render(){
+    var a = anchor(g.steps[g.i]);
+    if (a && a.el.scrollIntoView) { try { a.el.scrollIntoView({ block:'center', inline:'center' }); } catch (e) { } }
+    paint();
+  }
+
+  function start(){
+    var steps = STEPS.filter(function (s) { return !!anchor(s); });
+    if (!steps.length) return;
+    g.steps = steps; g.i = 0; g.open = true;
+    try { localStorage.setItem(KEY, '1'); } catch (e) { }
+    // Abrimos la estrella para que los botones del menu se vean y se puedan resaltar.
+    star.classList.add('open');
+    if (typeof layoutStar === 'function') layoutStar(star);
+    if (typeof notifyHostChrome === 'function') notifyHostChrome(true);
+    // El velo de la estrella apagaba el boton resaltado: lo ocultamos mientras dura la guia.
+    g.veil = star.querySelector('.veil');
+    if (g.veil) g.veil.style.display = 'none';
+    over.hidden = false;
+    render();
+  }
+
+  function next(){ if (!g.open) return; if (g.i < g.steps.length - 1) { g.i++; render(); } else finish(); }
+  function finish(){
+    g.open = false; g.i = 0; g.steps = [];
+    over.hidden = true;
+    if (g.veil) { g.veil.style.display = ''; g.veil = null; }
+    if (typeof closeMenus === 'function') closeMenus();
+  }
+
+  over.addEventListener('click', function (ev) { if (!ev.target.closest('.csg-tip')) next(); });
+  over.querySelector('.csg-next').addEventListener('click', next);
+  over.querySelector('.csg-skip').addEventListener('click', finish);
+  window.addEventListener('resize', function () {
+    if (!g.open) return;
+    if (typeof relayoutStar === 'function') relayoutStar();
+    paint();
+    setTimeout(function () { if (g.open) paint(); }, 350);
+  });
+  window.addEventListener('orientationchange', function () { if (g.open) setTimeout(paint, 300); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && g.open) finish(); });
+  var btn = document.getElementById('cs-guide-btn');
+  if (btn) btn.addEventListener('click', function () { if (typeof closeMenus === 'function') closeMenus(); start(); });
+
+  // Primera visita: mostramos la guia sola una vez (esperando a que se cierre el cartel legal).
+  (function auto(){
+    var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { }
+    if (seen) return;
+    var tries = 0;
+    (function wait(){
+      var lm = document.getElementById('legalmodal');
+      var blocked = lm && !lm.hidden;
+      if (blocked && tries++ < 50) { setTimeout(wait, 400); return; }
+      if (blocked) return;
+      start();
+    })();
+  })();
+})();
 </script>
 <!-- Aviso en caliente: si la plataforma entra en mantenimiento, tapa la pagina con el cartel. -->
 <script src="assets/maintenance.js?v=1.0"></script>

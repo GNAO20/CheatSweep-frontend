@@ -31,6 +31,26 @@ window.CS_I18N = { en: {
 "Mi servidor 🖥️": "My server 🖥️",
 "Panel (admin)": "Panel (admin)",
 
+// --- guia interactiva de secciones (botones del menu y que hay adentro)
+"Menú de secciones": "Sections menu",
+"Estos botones en círculo son las secciones de CheatSweep. Tocá uno para entrar.": "These buttons in a circle are CheatSweep's sections. Tap one to enter.",
+"Buscador y últimos informes: escribí un nick, servidor o número de informe para ver qué encontró CheatSweep.": "Search and latest reports: type a nick, server or report number to see what CheatSweep found.",
+"Lista completa de escaneos: todos los informes que subieron los jugadores, con filtro por estado (limpio, sospechoso o con cheats).": "Full scan list: every report players uploaded, filterable by status (clean, suspicious or with cheats).",
+"Actividad de los últimos 30 días: informes por día, resumen por servidor y el top de jugadores.": "Last 30 days activity: reports per day, per-server summary and the top players.",
+"Guía paso a paso para sacar los trucos de tu PC: qué archivos mover o desinstalar según lo que marcó el informe.": "Step-by-step guide to remove cheats from your PC: which files to move or uninstall based on what the report flagged.",
+"Pedí que un administrador revise y borre un informe (por ejemplo, un falso positivo). No se borra solo.": "Ask an admin to review and delete a report (for example, a false positive). It is not deleted automatically.",
+"Panel de administración: pegá tu clave o token para aprobar borrados, sancionar y ver la actividad.": "Admin panel: paste your key or token to approve deletions, sanction and view activity.",
+"Entrá con tu cuenta de SentinelBan para ver tus servidores, tus firmas y la federación entre comunidades.": "Log in with your SentinelBan account to see your servers, your signatures and cross-community federation.",
+"SentinelBan": "SentinelBan",
+"Link a la web principal de SentinelBan: panel, apelaciones de sanciones y soporte.": "Link to the SentinelBan main site: panel, ban appeals and support.",
+"Abrí esta misma web de CheatSweep en una pestaña nueva.": "Open this same CheatSweep site in a new tab.",
+"GitHub": "GitHub",
+"Código y descargas del escáner CheatSweep para PC, en GitHub.": "Source code and downloads of the CheatSweep PC scanner, on GitHub.",
+"Saltar": "Skip",
+"Siguiente": "Next",
+"Entendido": "Got it",
+"Ver la guía": "View the guide",
+
 // --- pie de pagina
 "🏠 Inicio": "🏠 Home",
 "🧾 Escaneos": "🧾 Scans",
