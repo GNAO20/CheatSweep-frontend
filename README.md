@@ -12,13 +12,18 @@ Es un sitio **estático** (HTML/CSS/JS, sin build) publicado con **GitHub Pages*
 <https://cheatsweep.duckdns.org>. El programa de escritorio y la API viven en el repo
 [`scaner-cs-1.6-CheatSweep-0.0.1.4`](https://github.com/GNAO20/scaner-cs-1.6-CheatSweep-0.0.1.4).
 
+## Web oficial
+
+**[SentinelBan](https://sentinelban.duckdns.org/)** — la web y el panel de tu comunidad:
+anticheat para servidores de CS 1.6 con agente en el servidor, panel web y app Android.
+
 ---
 
 ## Qué incluye
 
 - **Centro de reportes** (`index.html`): buscador de jugadores/informes, una página por
   reporte (`#/report/NUMERO`), tarjetas de resumen y el catálogo de firmas.
-- **Zona privada de la comunidad**: se entra con la cuenta de **SentinelBan** y muestra el
+- **Zona privada de la comunidad**: se entra con la cuenta de **[SentinelBan](https://sentinelban.duckdns.org/)** y muestra el
   plan, los servidores y qué funciones de CheatSweep están habilitadas (con el plan al día
   la protección se enciende; si vence, se bloquea).
 - **Panel de admin**: revisar hallazgos (*Es hack* / *Falso positivo*), ocultar reportes y
