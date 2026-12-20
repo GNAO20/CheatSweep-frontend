@@ -1171,6 +1171,8 @@ function toggleMenu(btn){
   btn.setAttribute('aria-expanded', 'true');
   layoutStar(star);
   notifyHostChrome(true);
+  // La primera vez que se abre el menu, la guia recorre cada boton y cuenta que hay adentro.
+  if (window.csGuide) csGuide.onMenuOpen();
 }
 // Reparte los items en circulo alrededor del centro de la pantalla y empuja la
 // etiqueta de cada uno hacia afuera, asi el conjunto se lee como una estrella.
@@ -1223,6 +1225,9 @@ function notifyHostChrome(open){
   } catch (e) { }
 }
 function closeMenus(){
+  // Mientras corre la guia no cerramos el menu: la guia lo necesita abierto para resaltar
+  // cada boton. Se cierra solo cuando la guia termina.
+  if (window.csGuide && window.csGuide.isRunning && window.csGuide.isRunning()) return;
   document.querySelectorAll('.sweep-star').forEach(s => s.classList.remove('open'));
   document.querySelectorAll('.sweep-fab').forEach(b => {
     b.classList.remove('open');
@@ -2752,16 +2757,47 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     { sel:'#sweep-star .menu-item.ext[href*="CheatSweep-frontend"]', t:'CheatSweep (web)', d:'Abrí esta misma web de CheatSweep en una pestaña nueva.' },
     { sel:'#sweep-star .menu-item.ext[href*="github"]', t:'GitHub', d:'Código y descargas del escáner CheatSweep para PC, en GitHub.' }
   ];
-  // Guia corta de cada seccion: sale la primera vez que se entra (despues del tour del menu).
-  // El texto reusa los mismos strings del tour, que ya estan traducidos al EN.
+  // Guia de cada seccion: sale la primera vez que se entra (despues del tour del menu).
+  // Cada seccion tiene varios pasos: el primero apunta al titulo (o al primer recuadro) y los
+  // siguientes senalan los recuadros de adentro (buscador, filtros, listas, etc.) y explican
+  // que hay en cada uno. El texto reusa strings que ya estan traducidos al EN.
+  var TITLE_SEL = '#view h2, #view h1, #view .hero, #view .box';
   var SECTIONS = {
-    'nav-home':      { t:'Inicio', d:'Buscador y últimos informes: escribí un nick, servidor o número de informe para ver qué encontró CheatSweep.' },
-    'nav-scans':     { t:'Escaneos', d:'Lista completa de escaneos: todos los informes que subieron los jugadores, con filtro por estado (limpio, sospechoso o con cheats).' },
-    'nav-stats':     { t:'Estadísticas', d:'Actividad de los últimos 30 días: informes por día, resumen por servidor y el top de jugadores.' },
-    'nav-clean':     { t:'Cómo limpiar', d:'Guía paso a paso para sacar los trucos de tu PC: qué archivos mover o desinstalar según lo que marcó el informe.' },
-    'nav-req':       { t:'Solicitar borrado', d:'Pedí que un administrador revise y borre un informe (por ejemplo, un falso positivo). No se borra solo.' },
-    'nav-admin':     { t:'Admin', d:'Panel de administración: pegá tu clave o token para aprobar borrados, sancionar y ver la actividad.' },
-    'nav-comunidad': { t:'Mi comunidad', d:'Entrá con tu cuenta de SentinelBan para ver tus servidores, tus firmas y la federación entre comunidades.' }
+    'nav-home': [
+      { sel:TITLE_SEL, t:'Inicio', d:'Buscador y últimos informes: escribí un nick, servidor o número de informe para ver qué encontró CheatSweep.' },
+      { sel:'#searchform', t:'Buscar', d:'Completá el texto y elegí el tipo (escaneos o vigilancias) y el estado (limpio, sospechoso o con cheats). Tocá Buscar para filtrar.' },
+      { sel:'#list', t:'Lista de informes', d:'Cada fila es un informe: tocá uno para ver el detalle completo de lo que encontró CheatSweep en esa PC.' }
+    ],
+    'nav-scans': [
+      { sel:TITLE_SEL, t:'Escaneos', d:'Lista completa de escaneos: todos los informes que subieron los jugadores, con filtro por estado (limpio, sospechoso o con cheats).' },
+      { sel:'#scanform', t:'Filtros', d:'Buscá por nick, servidor, PC o número de informe; filtrá por estado y por escaneo o vigilancia.' },
+      { sel:'#scanlist', t:'Resultados', d:'Cada fila abre el informe completo. La lista se pagina de a poco para no cargar todo junto.' }
+    ],
+    'nav-stats': [
+      { sel:TITLE_SEL, t:'Estadísticas', d:'Actividad de los últimos 30 días: informes por día, resumen por servidor y el top de jugadores.' },
+      { sel:'#chart', t:'Informes por día', d:'Gráfico de barras: cuántos informes limpios, sospechosos y con cheats hubo cada día.' },
+      { sel:'#statTop', t:'Top de jugadores', d:'Ranking por cantidad de escaneos, vigilancias y cheats. Entrá a un jugador para ver su tabla individual.' },
+      { sel:'#statServers', t:'Resumen por servidor', d:'Cómo se reparten los informes en cada servidor y cuántos hallazgos graves se acumularon.' }
+    ],
+    'nav-clean': [
+      { sel:TITLE_SEL, t:'Cómo limpiar', d:'Guía paso a paso para sacar los trucos de tu PC: qué archivos mover o desinstalar según lo que marcó el informe.' },
+      { sel:'#view .guide', t:'Los pasos', d:'Seguí los pasos en orden. Si no entendés alguno, pedí ayuda desde la sección de soporte.' }
+    ],
+    'nav-req': [
+      { sel:TITLE_SEL, t:'Solicitar borrado', d:'Pedí que un administrador revise y borre un informe (por ejemplo, un falso positivo). No se borra solo.' },
+      { sel:'#reqform', t:'El formulario', d:'Poné el número de informe, elegí el motivo, contá un poco más y dejá un contacto opcional. Lo revisa una persona, no se borra automáticamente.' }
+    ],
+    'nav-admin': [
+      { sel:TITLE_SEL, t:'Admin', d:'Panel de administración: pegá tu clave o token para aprobar borrados, sancionar y ver la actividad.' },
+      { sel:'#adminkey', t:'Tu clave', d:'Pegá tu clave de admin (la del dueño) o el token que te dieron si te alquilaron la administración. Se guarda solo en este navegador.' },
+      { sel:'#planbox', t:'Tu plan', d:'Si tenés un plan de SentinelBan, acá aparece el estado de tu comunidad, tus servidores y tu cuenta.' },
+      { sel:'#adminlist', t:'Herramientas', d:'Con tu clave o token: aprobar o rechazar borrados, pedir escaneos en vivo, generar códigos de acceso, revisar detecciones, gestionar admins y ver la auditoría.' }
+    ],
+    'nav-comunidad': [
+      { sel:TITLE_SEL, t:'Mi comunidad', d:'Entrá con tu cuenta de SentinelBan para ver tus servidores, tus firmas y la federación entre comunidades.' },
+      { sel:'#sblogin', t:'Entrar', d:'Ingresá con tu email y contraseña de SentinelBan. Si ya entraste, en su lugar vas a ver tus servidores.' },
+      { sel:'#view .tablewrap', t:'Servidores y firmas', d:'Tus servidores del panel, su estado y las firmas que vigila el agente. Desde acá también compartís firmas con otras comunidades.' }
+    ]
   };
   var g = { steps:[], i:0, open:false, veil:null, openedStar:false };
   var tip = over.querySelector('.csg-tip'), hole = over.querySelector('.csg-hole'), dim = over.querySelector('.csg-dim');
@@ -2864,8 +2900,19 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     restoreStar();
   }
 
-  // Guia corta de una seccion: sale la primera vez que se entra (despues del tour del menu).
+  // Guia del menu: sale la primera vez que el usuario ABRE el menu (asi se ve desplegado y se
+  // puede resaltar cada boton). La guia de cada seccion sale la primera vez que se entra a esa
+  // seccion, despues del tour del menu.
   window.csGuide = {
+    isRunning: function (){ return g.open; },
+    onMenuOpen: function (){
+      if (g.open || seen(KEY + 'menu')) return;
+      setTimeout(function (){
+        if (g.open || seen(KEY + 'menu')) return;
+        if (!document.querySelector('.sweep-star.open')) return;   // lo cerraron antes de arrancar
+        start();
+      }, 250);
+    },
     onSection: function (active){
       if (!SECTIONS[active] || g.open) return;
       if (!seen(KEY + 'menu')) return;                 // primero el tour del menu
@@ -2873,7 +2920,7 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
       if (seen(k)) return;
       setTimeout(function (){
         if (g.open || seen(k)) return;
-        show(k, [ { sel:'#view', t:SECTIONS[active].t, d:SECTIONS[active].d } ], false);
+        show(k, SECTIONS[active], false);
       }, 500);
     }
   };
@@ -2892,18 +2939,8 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
   var btn = document.getElementById('cs-guide-btn');
   if (btn) btn.addEventListener('click', function () { if (typeof closeMenus === 'function') closeMenus(); start(); });
 
-  // Primera visita: mostramos el tour del menu solo una vez (esperando a que se cierre el cartel legal).
-  (function auto(){
-    if (seen(KEY + 'menu')) return;
-    var tries = 0;
-    (function wait(){
-      var lm = document.getElementById('legalmodal');
-      var blocked = lm && !lm.hidden;
-      if (blocked && tries++ < 50) { setTimeout(wait, 400); return; }
-      if (blocked) return;
-      start();
-    })();
-  })();
+  // El tour del menu ya no arranca solo al cargar la web (quedaba flotando con el menu
+  // cerrado): ahora lo dispara csGuide.onMenuOpen() cuando el usuario abre la estrella.
 
   // Si se abrio la web directo en una seccion (enlace #/escaneos, etc.) y el tour del menu
   // ya se vio, mostramos la guia de esa seccion.
