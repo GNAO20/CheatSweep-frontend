@@ -2826,17 +2826,30 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     }).join('');
     var a = anchor(s), rect = a ? a.rect : null;
     if (rect && !(rect.bottom > 4 && rect.top < vh - 4 && rect.right > 4 && rect.left < vw - 4)) rect = null;
-    // Si el ancla ocupa casi toda la pantalla (una seccion entera), atenuamos todo y centramos.
-    var big = rect && (rect.width * rect.height) > (vw * vh * 0.55);
-    if (rect && !big) {
+    // Recorte del elemento resaltado. Si el ancla es mas alta o mas ancha que la pantalla (una
+    // lista larga, una seccion entera) la recortamos a una franja central: asi SIEMPRE queda
+    // enmarcada y nunca se queda sin resaltar ni tapa toda la pantalla.
+    if (rect) {
       var p = 8;
+      var L = rect.left - p, T = rect.top - p, R = rect.right + p, B = rect.bottom + p;
+      var maxH = Math.round(vh * 0.62), maxW = Math.round(vw - 8);
+      if (B - T > maxH) { var cy = (T + B) / 2; T = cy - maxH / 2; B = cy + maxH / 2; }
+      if (R - L > maxW) { var cx = (L + R) / 2; L = cx - maxW / 2; R = cx + maxW / 2; }
+      if (L < 4) { R += 4 - L; L = 4; }
+      if (R > vw - 4) { L -= R - (vw - 4); R = vw - 4; }
+      if (T < 4) { B += 4 - T; T = 4; }
+      if (B > vh - 4) { T -= B - (vh - 4); B = vh - 4; }
+      if ((R - L) < 8 || (B - T) < 8) rect = null;
+      else rect = { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T };
+    }
+    if (rect) {
       hole.style.display = ''; dim.style.display = 'none';
-      hole.style.left = Math.round(rect.left - p) + 'px';
-      hole.style.top = Math.round(rect.top - p) + 'px';
-      hole.style.width = Math.round(rect.width + p * 2) + 'px';
-      hole.style.height = Math.round(rect.height + p * 2) + 'px';
+      hole.style.left = Math.round(rect.left) + 'px';
+      hole.style.top = Math.round(rect.top) + 'px';
+      hole.style.width = Math.round(rect.width) + 'px';
+      hole.style.height = Math.round(rect.height) + 'px';
     } else {
-      hole.style.display = 'none'; dim.style.display = ''; rect = null;
+      hole.style.display = 'none'; dim.style.display = '';
     }
     tip.style.left = '0px'; tip.style.top = '0px';
     var tw = tip.offsetWidth, th = tip.offsetHeight, left, top;
