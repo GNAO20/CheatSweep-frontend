@@ -1152,6 +1152,9 @@ function setNav(active) {
     if (ico) ico.innerHTML = cur.querySelector('.ico').innerHTML;
   }
   closeMenus();
+  // Al entrar a una seccion, mostramos su guia (la primera vez). El motor la ignora si
+  // todavia no se vio el tour del menu o si esa seccion ya se explico.
+  if (window.csGuide) csGuide.onSection(active);
 }
 
 // --- Menu en forma de estrella: la burbuja abre la lista en circulo. ---
@@ -2733,7 +2736,7 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
   var over = document.getElementById('cs-guide');
   var star = document.getElementById('sweep-star');
   if (!over || !star) return;
-  var KEY = 'cs_guide_v1';
+  var KEY = 'cs_guide_';   // + nombre: 'menu' o 'sec:<seccion>'
   // Cada paso: selector del boton a resaltar + titulo y texto. Los textos en ES se traducen
   // solos a EN porque el motor de idioma (i18n.cs.js) los matchea por texto exacto.
   var STEPS = [
@@ -2749,8 +2752,22 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     { sel:'#sweep-star .menu-item.ext[href*="CheatSweep-frontend"]', t:'CheatSweep (web)', d:'Abrí esta misma web de CheatSweep en una pestaña nueva.' },
     { sel:'#sweep-star .menu-item.ext[href*="github"]', t:'GitHub', d:'Código y descargas del escáner CheatSweep para PC, en GitHub.' }
   ];
-  var g = { steps:[], i:0, open:false, veil:null };
+  // Guia corta de cada seccion: sale la primera vez que se entra (despues del tour del menu).
+  // El texto reusa los mismos strings del tour, que ya estan traducidos al EN.
+  var SECTIONS = {
+    'nav-home':      { t:'Inicio', d:'Buscador y últimos informes: escribí un nick, servidor o número de informe para ver qué encontró CheatSweep.' },
+    'nav-scans':     { t:'Escaneos', d:'Lista completa de escaneos: todos los informes que subieron los jugadores, con filtro por estado (limpio, sospechoso o con cheats).' },
+    'nav-stats':     { t:'Estadísticas', d:'Actividad de los últimos 30 días: informes por día, resumen por servidor y el top de jugadores.' },
+    'nav-clean':     { t:'Cómo limpiar', d:'Guía paso a paso para sacar los trucos de tu PC: qué archivos mover o desinstalar según lo que marcó el informe.' },
+    'nav-req':       { t:'Solicitar borrado', d:'Pedí que un administrador revise y borre un informe (por ejemplo, un falso positivo). No se borra solo.' },
+    'nav-admin':     { t:'Admin', d:'Panel de administración: pegá tu clave o token para aprobar borrados, sancionar y ver la actividad.' },
+    'nav-comunidad': { t:'Mi comunidad', d:'Entrá con tu cuenta de SentinelBan para ver tus servidores, tus firmas y la federación entre comunidades.' }
+  };
+  var g = { steps:[], i:0, open:false, veil:null, openedStar:false };
   var tip = over.querySelector('.csg-tip'), hole = over.querySelector('.csg-hole'), dim = over.querySelector('.csg-dim');
+
+  function seen(k){ try{ return localStorage.getItem(k) === '1'; }catch(e){ return false; } }
+  function mark(k){ try{ localStorage.setItem(k, '1'); }catch(e){ } }
 
   // Ancla visible (mide y devuelve el rect en coordenadas de pantalla); null si no existe/tapado.
   function anchor(step){
@@ -2773,7 +2790,9 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     }).join('');
     var a = anchor(s), rect = a ? a.rect : null;
     if (rect && !(rect.bottom > 4 && rect.top < vh - 4 && rect.right > 4 && rect.left < vw - 4)) rect = null;
-    if (rect) {
+    // Si el ancla ocupa casi toda la pantalla (una seccion entera), atenuamos todo y centramos.
+    var big = rect && (rect.width * rect.height) > (vw * vh * 0.55);
+    if (rect && !big) {
       var p = 8;
       hole.style.display = ''; dim.style.display = 'none';
       hole.style.left = Math.round(rect.left - p) + 'px';
@@ -2803,31 +2822,61 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
     var a = anchor(g.steps[g.i]);
     if (a && a.el.scrollIntoView) { try { a.el.scrollIntoView({ block:'center', inline:'center' }); } catch (e) { } }
     paint();
+    // Los botones de la estrella animan al abrir: repintamos cuando terminan para que el
+    // recorte quede del tamanio final.
+    var idx = g.i;
+    setTimeout(function () { if (g.open && g.i === idx) paint(); }, 320);
   }
 
-  function start(){
-    var steps = STEPS.filter(function (s) { return !!anchor(s); });
-    if (!steps.length) return;
-    g.steps = steps; g.i = 0; g.open = true;
-    try { localStorage.setItem(KEY, '1'); } catch (e) { }
-    // Abrimos la estrella para que los botones del menu se vean y se puedan resaltar.
-    star.classList.add('open');
+  // Abre la estrella del menu (si hace falta) para poder medir y resaltar cada boton.
+  function openStar(){
+    if (!star.classList.contains('open')) { star.classList.add('open'); g.openedStar = true; }
     if (typeof layoutStar === 'function') layoutStar(star);
     if (typeof notifyHostChrome === 'function') notifyHostChrome(true);
     // El velo de la estrella apagaba el boton resaltado: lo ocultamos mientras dura la guia.
     g.veil = star.querySelector('.veil');
     if (g.veil) g.veil.style.display = 'none';
+  }
+  function restoreStar(){
+    if (g.veil) { g.veil.style.display = ''; g.veil = null; }
+    if (g.openedStar) { g.openedStar = false; if (typeof closeMenus === 'function') closeMenus(); }
+  }
+
+  // Muestra una guia. Si openMenu, abre la estrella ANTES de medir (si no, sus botones miden 0).
+  function show(key, steps, openMenu){
+    finish();
+    if (openMenu) openStar();
+    var ss = steps.filter(function (s) { return !!anchor(s); });
+    if (!ss.length) { mark(key); return false; }
+    g.steps = ss; g.i = 0; g.open = true;
+    mark(key);
     over.hidden = false;
     render();
+    return true;
   }
+  function start(){ return show(KEY + 'menu', STEPS, true); }
 
   function next(){ if (!g.open) return; if (g.i < g.steps.length - 1) { g.i++; render(); } else finish(); }
   function finish(){
+    if (!g.open && over.hidden) return;
     g.open = false; g.i = 0; g.steps = [];
     over.hidden = true;
-    if (g.veil) { g.veil.style.display = ''; g.veil = null; }
-    if (typeof closeMenus === 'function') closeMenus();
+    restoreStar();
   }
+
+  // Guia corta de una seccion: sale la primera vez que se entra (despues del tour del menu).
+  window.csGuide = {
+    onSection: function (active){
+      if (!SECTIONS[active] || g.open) return;
+      if (!seen(KEY + 'menu')) return;                 // primero el tour del menu
+      var k = KEY + 'sec:' + active;
+      if (seen(k)) return;
+      setTimeout(function (){
+        if (g.open || seen(k)) return;
+        show(k, [ { sel:'#view', t:SECTIONS[active].t, d:SECTIONS[active].d } ], false);
+      }, 500);
+    }
+  };
 
   over.addEventListener('click', function (ev) { if (!ev.target.closest('.csg-tip')) next(); });
   over.querySelector('.csg-next').addEventListener('click', next);
@@ -2843,10 +2892,9 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
   var btn = document.getElementById('cs-guide-btn');
   if (btn) btn.addEventListener('click', function () { if (typeof closeMenus === 'function') closeMenus(); start(); });
 
-  // Primera visita: mostramos la guia sola una vez (esperando a que se cierre el cartel legal).
+  // Primera visita: mostramos el tour del menu solo una vez (esperando a que se cierre el cartel legal).
   (function auto(){
-    var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { }
-    if (seen) return;
+    if (seen(KEY + 'menu')) return;
     var tries = 0;
     (function wait(){
       var lm = document.getElementById('legalmodal');
@@ -2855,6 +2903,13 @@ refreshAdmin().then(me => { if (me && me.admin) route(); });
       if (blocked) return;
       start();
     })();
+  })();
+
+  // Si se abrio la web directo en una seccion (enlace #/escaneos, etc.) y el tour del menu
+  // ya se vio, mostramos la guia de esa seccion.
+  (function landing(){
+    var cur = document.querySelector('#sweep-star .menu-item.on');
+    if (cur && cur.dataset.nav) csGuide.onSection(cur.dataset.nav);
   })();
 })();
 </script>
