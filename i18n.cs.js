@@ -15,6 +15,16 @@ window.CS_I18N = { en: {
 "Voluntario": "Voluntary",
 "Cheat": "Cheat",
 
+// --- cintilla de sanciones (baneos + apelaciones)
+"Cargando sanciones…": "Loading bans…",
+"Todavía no hay sanciones recientes.": "No recent bans yet.",
+"Baneado": "Banned",
+"Baneado temporal": "Temporarily banned",
+"Expulsado": "Kicked",
+"Apeló": "Appealed",
+"sin motivo": "no reason",
+"jugador": "player",
+
 // --- menu de secciones
 "Inicio": "Home",
 "Escaneos": "Scans",
