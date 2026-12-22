@@ -1593,6 +1593,20 @@ function reportHtml(r, live, offline, player, prev) {
               ...(ADMIN.admin ? [['Cuentas de Steam', steamHtml || '-']] : []),
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
+      ${ADMIN.admin ? `
+      <h2>Identidad del equipo (solo admin)</h2>
+      <div class="box">
+        <p class="muted">Datos privados: solo los ve un administrador logueado. Sirven para identificar el equipo y ligarlo a la huella del jugador en SentinelBan.</p>
+        <div style="margin-top:10px">
+          ${kv([['Hardware ID (HWID)', esc(r.hwid || '-')],
+                ['Procesador', esc(r.cpu || '-')], ['Placa de video', esc(r.gpu || '-')],
+                ['MAC', esc(r.mac || '-')], ['Disco (modelo)', esc(r.disk || '-')],
+                ['Placa madre', esc(r.board || '-')], ['MachineGuid', esc(r.machine_guid || '-')],
+                ['UUID de BIOS (SMBIOS)', esc(r.smbios_uuid || '-')],
+                ['Serial del disco', esc(r.disk_serial || '-')],
+                ['ID del procesador', esc(r.cpu_id || '-')]])}
+        </div>
+      </div>` : ''}
       ${playerTable(player)}
       ${player ? '<div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado de ' + esc(player.nick || 'este jugador') + '</b><div class="bars">' + statusBars(player.clean, player.suspects, player.cheats) + '</div></div>' : ''}
       ${chartHtml}
