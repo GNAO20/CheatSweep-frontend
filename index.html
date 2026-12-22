@@ -1488,6 +1488,27 @@ function compareHtml(cur, prev) {
       ${list(fuera)}
     </div>`;
 }
+// Ficha de hardware del equipo (HWID + componentes): SOLO la ve el admin. Se usa en el informe y en el perfil
+// del jugador. El publico nunca la ve (la API no se los manda).
+function hardwareBox(r) {
+  const row = (k, v) => `<tr><th>${k}</th><td>${esc((r && v) || '-')}</td></tr>`;
+  return `<h2>Identidad del equipo (solo admin)</h2>
+    <div class="box">
+      <p class="muted">Datos privados: solo los ve un administrador logueado. Sirven para identificar el equipo y ligarlo a la huella del jugador en SentinelBan.</p>
+      <div style="margin-top:10px"><table class="kv">
+        ${row('Hardware ID (HWID)', r && r.hwid)}
+        ${row('Procesador', r && r.cpu)}
+        ${row('Placa de video', r && r.gpu)}
+        ${row('MAC', r && r.mac)}
+        ${row('Disco (modelo)', r && r.disk)}
+        ${row('Placa madre', r && r.board)}
+        ${row('MachineGuid', r && r.machine_guid)}
+        ${row('UUID de BIOS (SMBIOS)', r && r.smbios_uuid)}
+        ${row('Serial del disco', r && r.disk_serial)}
+        ${row('ID del procesador', r && r.cpu_id)}
+      </table></div>
+    </div>`;
+}
 function reportHtml(r, live, offline, player, prev) {
   const num = r.num;
   const [stTxt, stCls] = STATUS[r.status] || ['-', ''];
@@ -1593,20 +1614,7 @@ function reportHtml(r, live, offline, player, prev) {
               ...(ADMIN.admin ? [['Cuentas de Steam', steamHtml || '-']] : []),
               ['Zona horaria', esc(r.tz || '-')], ['Programa', esc(r.programa || '-')]])}
       </div>
-      ${ADMIN.admin ? `
-      <h2>Identidad del equipo (solo admin)</h2>
-      <div class="box">
-        <p class="muted">Datos privados: solo los ve un administrador logueado. Sirven para identificar el equipo y ligarlo a la huella del jugador en SentinelBan.</p>
-        <div style="margin-top:10px">
-          ${kv([['Hardware ID (HWID)', esc(r.hwid || '-')],
-                ['Procesador', esc(r.cpu || '-')], ['Placa de video', esc(r.gpu || '-')],
-                ['MAC', esc(r.mac || '-')], ['Disco (modelo)', esc(r.disk || '-')],
-                ['Placa madre', esc(r.board || '-')], ['MachineGuid', esc(r.machine_guid || '-')],
-                ['UUID de BIOS (SMBIOS)', esc(r.smbios_uuid || '-')],
-                ['Serial del disco', esc(r.disk_serial || '-')],
-                ['ID del procesador', esc(r.cpu_id || '-')]])}
-        </div>
-      </div>` : ''}
+      ${ADMIN.admin ? hardwareBox(r) : ''}
       ${playerTable(player)}
       ${player ? '<div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado de ' + esc(player.nick || 'este jugador') + '</b><div class="bars">' + statusBars(player.clean, player.suspects, player.cheats) + '</div></div>' : ''}
       ${chartHtml}
@@ -1677,6 +1685,12 @@ async function viewPlayer(nick) {
   try {
     const p = await api('/api/public/player/' + encodeURIComponent(nick));
     if (id !== routeId) return;
+    // El admin ve la ficha de hardware: la tomamos del informe mas reciente del jugador (el publico no la ve).
+    let hwReport = null;
+    if (ADMIN.admin && (p.reports || []).length) {
+      try { const rd = await api('/api/public/report/' + p.reports[0].num); hwReport = rd.report; } catch (e) { hwReport = null; }
+      if (id !== routeId) return;
+    }
     const cards = [['Reportes totales', p.total], ['Escaneos', p.scans], ['Vigilancias', p.watches], ['Con cheats', p.cheats], ['Sospechosos', p.suspects], ['Limpios', p.clean]];
     $('view').innerHTML = `
       <p><a class="back" href="#/stats">← Estadísticas</a><a class="back" href="#/escaneos">Escaneos</a></p>
@@ -1685,6 +1699,7 @@ async function viewPlayer(nick) {
       <div class="cards">${cards.map(([l, v]) => `<div class="card"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
       <div class="box"><b style="display:block;margin-bottom:10px">Resumen por estado</b><div class="bars">${statusBars(p.clean, p.suspects, p.cheats)}</div></div>
       ${ADMIN.admin ? `<div class="box" style="border-left:4px solid #f44336;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="color:#fff">🧹 Zona de admin</b><button class="danger" id="delProfile">🗑️ Borrar este perfil</button><span class="muted">Borra el jugador, su registro y TODOS sus informes. No se puede deshacer.</span><span id="delMsg" class="muted"></span></div>` : ''}
+      ${hwReport ? hardwareBox(hwReport) : ''}
       ${playerTable(p)}`;
     const dp = $('delProfile');
     if (dp) dp.onclick = async () => {
