@@ -1435,7 +1435,19 @@ function viewHome() {
     <p class="legend-line">Estados de un informe: ✅ Limpio · ⚠️ Sospechoso · ❌ Cheats encontrados</p>
     <div class="cards" id="cards"></div>
     <h2>📋 Informes</h2>
-    <div class="box"><div class="tablewrap" id="list"><p class="muted">Cargando...</p></div><div class="pager" id="pager"></div></div>`;
+    <div class="box"><div class="tablewrap" id="list"><p class="muted">Cargando...</p></div><div class="pager" id="pager"></div></div>
+    <div class="box" style="margin-top:18px">
+      <h2 style="margin-top:6px">📣 Lo que CheatSweep aporta a SentinelBan</h2>
+      <p class="muted">Estas son las mejoras que ya implementamos en SentinelBan gracias al escáner y a su catálogo de firmas.</p>
+      <ul style="line-height:1.75;margin:10px 0 0 18px;padding:0">
+        <li>🔀 Detección en dos puertas (catálogo 50/50): el agente mide firmas conductuales en el servidor y el escáner artefactos en la PC; juntos cubren 35 firmas conductuales + 15 de artefacto.</li>
+        <li>📈 Calibración con aprobación humana: firmas como bhop-mwheel y aim-smoothness-unhuman aprenden de tu población con histogramas (solo conteos, sin SteamID ni IP); el dueño aprueba el umbral y el agente lo aplica en vivo.</li>
+        <li>🖥️ Baneo por hardware: el escáner publica un Hardware ID (huella opaca del equipo); con esa señal la sanción alcanza al equipo aunque cambie de cuenta, IP, nick o Tracking ID.</li>
+        <li>🧬 Identidad anti-evasión de cinco señales: SteamID, IP, nick, Tracking ID y el Hardware ID del escáner; cualquier señal que coincida vuelve a enganchar al jugador.</li>
+        <li>🛡️ Perfiles de firmas por servidor: cada firma tiene una acción por servidor: registrar (log), expulsar (kick) o banear (ban).</li>
+        <li>🤝 Federación de firmas (opt-in): las comunidades comparten e importan firmas entre ellas; lo que una descubre, lo aprovechan todas.</li>
+      </ul>
+    </div>`;
   $('kind').value = search.kind; $('status').value = search.status;
   $('searchform').onsubmit = e => {
     e.preventDefault();

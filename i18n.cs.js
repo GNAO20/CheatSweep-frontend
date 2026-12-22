@@ -169,6 +169,16 @@ window.CS_I18N = { en: {
 "Los reportes se van a borrar solos cuando Render reinicie o duerma el servicio. Falta cargar": "Reports will delete themselves when Render restarts or sleeps the service. You need to set",
 "en Render (ver README).": "on Render (see README).",
 
+// --- novedades (lo que CheatSweep aporta a SentinelBan)
+"📣 Lo que CheatSweep aporta a SentinelBan": "📣 What CheatSweep brings to SentinelBan",
+"Estas son las mejoras que ya implementamos en SentinelBan gracias al escáner y a su catálogo de firmas.": "These are the improvements we already shipped in SentinelBan thanks to the scanner and its signature catalog.",
+"🔀 Detección en dos puertas (catálogo 50/50): el agente mide firmas conductuales en el servidor y el escáner artefactos en la PC; juntos cubren 35 firmas conductuales + 15 de artefacto.": "🔀 Two-door detection (50/50 catalog): the agent measures behavioral signatures on the server and the scanner measures artifacts on the PC; together they cover 35 behavioral + 15 artifact signatures.",
+"📈 Calibración con aprobación humana: firmas como bhop-mwheel y aim-smoothness-unhuman aprenden de tu población con histogramas (solo conteos, sin SteamID ni IP); el dueño aprueba el umbral y el agente lo aplica en vivo.": "📈 Calibration with human approval: signatures like bhop-mwheel and aim-smoothness-unhuman learn from your population with histograms (counts only, no SteamID or IP); the owner approves the threshold and the agent applies it live.",
+"🖥️ Baneo por hardware: el escáner publica un Hardware ID (huella opaca del equipo); con esa señal la sanción alcanza al equipo aunque cambie de cuenta, IP, nick o Tracking ID.": "🖥️ Hardware ban: the scanner publishes a Hardware ID (an opaque fingerprint of the machine); with that signal the sanction reaches the machine even if the account, IP, nick or Tracking ID change.",
+"🧬 Identidad anti-evasión de cinco señales: SteamID, IP, nick, Tracking ID y el Hardware ID del escáner; cualquier señal que coincida vuelve a enganchar al jugador.": "🧬 Five-signal ban-evasion identity: SteamID, IP, nick, Tracking ID and the scanner's Hardware ID; any matching signal links the player back.",
+"🛡️ Perfiles de firmas por servidor: cada firma tiene una acción por servidor: registrar (log), expulsar (kick) o banear (ban).": "🛡️ Per-server signature profiles: each signature has a per-server action: log, kick or ban.",
+"🤝 Federación de firmas (opt-in): las comunidades comparten e importan firmas entre ellas; lo que una descubre, lo aprovechan todas.": "🤝 Signature federation (opt-in): communities share and import signatures with each other; what one finds, they all benefit from.",
+
 // --- buscador y tabla de informes
 "Buscar por nick, servidor, PC o número de informe": "Search by nick, server, PC or report number",
 "N°": "No.",
