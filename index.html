@@ -321,7 +321,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   <button class="csg-btn" id="cs-guide-btn" type="button" aria-label="Ver la guía" title="Ver la guía">?</button>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
   <!-- Boton azul de la Guia completa (PDF de SentinelBan + CheatSweep), en ambos idiomas. -->
-  <a class="btn blue" id="cs-guide" href="https://sentinelban.duckdns.org/app/guia-completa.pdf" target="_blank" rel="noopener">GUÍA COMPLETA</a>
+  <a class="btn blue" id="cs-guide-pdf" href="https://sentinelban.duckdns.org/app/guia-completa.pdf" target="_blank" rel="noopener">GUÍA COMPLETA</a>
 </div>
 <!-- Menu de secciones: la burbuja de la barra abre los items en circulo alrededor del centro. -->
 <div class="sweep-star" id="sweep-star">
@@ -530,7 +530,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   // Boton "Guia completa": el PDF cambia de idioma segun el idioma activo.
   var GUIDE = { es: 'https://sentinelban.duckdns.org/app/guia-completa.pdf', en: 'https://sentinelban.duckdns.org/app/guia-completa.en.pdf' };
   function syncGuide() {
-    var a = document.getElementById('cs-guide'); if (a) a.setAttribute('href', GUIDE[lang] || GUIDE.es);
+    var a = document.getElementById('cs-guide-pdf'); if (a) a.setAttribute('href', GUIDE[lang] || GUIDE.es);
   }
   function buildPill() {
     var top = document.querySelector('.top');
