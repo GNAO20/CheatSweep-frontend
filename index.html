@@ -70,6 +70,9 @@ h2 { color: #fff; font-size: 1.15em; margin: 26px 0 10px; }
 .search input[type=text] { flex: 1 1 260px; }
 input, select { background: #0b0e13; border: 1px solid #2c3646; color: #fff; padding: 9px 10px; border-radius: 3px; font-size: 1em; }
 button, .btn { background: #2e7d32; color: #fff; border: 0; padding: 9px 18px; border-radius: 3px; cursor: pointer; font-size: 1em; }
+/* Boton azul de la Guia completa (PDF de SentinelBan + CheatSweep): resalta sobre el verde de la marca. */
+.btn.blue { background: #2563eb; color: #fff; font-weight: 700; }
+.btn.blue:hover { background: #1d4ed8; }
 button:hover { background: #388e3c; } button.danger { background: #c62828; } button.danger:hover { background: #d32f2f; } button.ghost { background: #232b38; }
 .rv-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .rv-actions button { padding: 4px 10px; font-size: .82em; }
@@ -317,6 +320,8 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
   <!-- Boton para repetir la guia de secciones cuando el usuario quiera. -->
   <button class="csg-btn" id="cs-guide-btn" type="button" aria-label="Ver la guía" title="Ver la guía">?</button>
   <span class="credit-top">creado por <b>Akanetendo</b></span>
+  <!-- Boton azul de la Guia completa (PDF de SentinelBan + CheatSweep), en ambos idiomas. -->
+  <a class="btn blue" id="cs-guide" href="https://sentinelban.duckdns.org/app/guia-completa.pdf" target="_blank" rel="noopener">GUÍA COMPLETA</a>
 </div>
 <!-- Menu de secciones: la burbuja de la barra abre los items en circulo alrededor del centro. -->
 <div class="sweep-star" id="sweep-star">
@@ -522,6 +527,11 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     var bs = pill.querySelectorAll('button');
     for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-lang') === lang);
   }
+  // Boton "Guia completa": el PDF cambia de idioma segun el idioma activo.
+  var GUIDE = { es: 'https://sentinelban.duckdns.org/app/guia-completa.pdf', en: 'https://sentinelban.duckdns.org/app/guia-completa.en.pdf' };
+  function syncGuide() {
+    var a = document.getElementById('cs-guide'); if (a) a.setAttribute('href', GUIDE[lang] || GUIDE.es);
+  }
   function buildPill() {
     var top = document.querySelector('.top');
     if (!top || document.getElementById('cs-lang')) return;
@@ -534,6 +544,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     });
     top.appendChild(pill);
     syncPill();
+    syncGuide();
   }
 
   function setLang(next) {
@@ -544,6 +555,7 @@ table.kv td { padding: 11px 12px; background: rgba(16,21,29,.72); border-bottom:
     try { document.title = TITLES[lang] || document.title; } catch (e) { }
     applyAll();
     syncPill();
+    syncGuide();
     try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cs:lang:changed', lang: lang }, '*'); } catch (e) { }
   }
 

@@ -7,6 +7,7 @@ window.CS_I18N = { en: {
 "Secciones": "Sections",
 "Visitas a la web": "Site visits",
 "creado por": "created by",
+"GUÍA COMPLETA": "COMPLETE GUIDE",
 
 // --- cintilla de escaneos
 "Conectando con los escaneos…": "Connecting to the scans…",
