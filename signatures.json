@@ -1,17 +1,55 @@
 {
   "version": 1,
-  "updated": "2026-11-29",
+  "updated": "2026-12-29",
   "comment": "Base de firmas de CheatSweep. Es una lista INICIAL: revisala y ampliala. patterns: texto normal = el nombre contiene eso (sin importar mayusculas, espacios ni simbolos, minimo 5 letras); texto con '=' adelante = palabra completa (ej: '=wurst' coincide con 'Wurst-1.2.jar' pero no con 'bratwurst'). contexts opcionales: process, file, window, prefetch, jar, mcversion, module, driver, registry.",
 
   "game_processes": {
     "hl.exe": "Counter-Strike 1.6 / Half-Life",
     "cstrike.exe": "Counter-Strike 1.6",
-    "hl2.exe": "Counter-Strike: Source",
+    "hl2.exe": "Source (CS:S / TF2 / otros del motor Source)",
     "csgo.exe": "Counter-Strike: Global Offensive",
     "cs2.exe": "Counter-Strike 2",
     "javaw.exe": "Minecraft (Java)",
     "java.exe": "Minecraft (Java)",
-    "minecraft.windows.exe": "Minecraft (Bedrock)"
+    "minecraft.windows.exe": "Minecraft (Bedrock)",
+
+    "gta5.exe": "Grand Theft Auto V",
+    "playgtav.exe": "Grand Theft Auto V",
+    "gtavlauncher.exe": "Grand Theft Auto V (lanzador)",
+    "fivem.exe": "FiveM (GTA V multijugador)",
+    "rdr2.exe": "Red Dead Redemption 2",
+
+    "league of legends.exe": "League of Legends",
+    "leagueclient.exe": "League of Legends (cliente)",
+    "leagueclientux.exe": "League of Legends (cliente)",
+    "valorant-win64-shipping.exe": "VALORANT",
+
+    "fortniteclient-win64-shipping.exe": "Fortnite",
+    "tslgame.exe": "PUBG: Battlegrounds",
+    "r5apex.exe": "Apex Legends",
+    "rustclient.exe": "Rust",
+    "dota2.exe": "Dota 2",
+    "gmod.exe": "Garry's Mod",
+    "left4dead2.exe": "Left 4 Dead 2",
+    "overwatch.exe": "Overwatch 2",
+    "rainbowsix.exe": "Rainbow Six Siege",
+    "rainbowsix_dx11.exe": "Rainbow Six Siege",
+    "rocketleague.exe": "Rocket League",
+    "cod.exe": "Call of Duty (Warzone / MW)",
+    "modernwarfare.exe": "Call of Duty: Modern Warfare",
+    "warzone.exe": "Call of Duty: Warzone",
+    "bf2042.exe": "Battlefield 2042",
+    "robloxplayerbeta.exe": "Roblox",
+    "shootergame.exe": "ARK: Survival Evolved",
+    "dayz_x64.exe": "DayZ",
+    "escapefromtarkov.exe": "Escape from Tarkov",
+    "palworld-win64-shipping.exe": "Palworld",
+    "marvel-win64-shipping.exe": "Marvel Rivals",
+    "genshinimpact.exe": "Genshin Impact",
+    "terraria.exe": "Terraria",
+    "among us.exe": "Among Us",
+    "haloinfinite.exe": "Halo Infinite",
+    "fallguys_client_game.exe": "Fall Guys"
   },
 
   "proxy_dlls": {
