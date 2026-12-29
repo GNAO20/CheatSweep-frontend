@@ -18,6 +18,10 @@
     "gtavlauncher.exe": "Grand Theft Auto V (lanzador)",
     "fivem.exe": "FiveM (GTA V multijugador)",
     "rdr2.exe": "Red Dead Redemption 2",
+    "gta_sa.exe": "Grand Theft Auto: San Andreas",
+    "samp.exe": "SA-MP (San Andreas Multiplayer)",
+    "multi theft auto.exe": "MTA:SA (Multi Theft Auto)",
+    "unturned.exe": "Unturned",
 
     "league of legends.exe": "League of Legends",
     "leagueclient.exe": "League of Legends (cliente)",
@@ -372,6 +376,17 @@
     {"id": "tool-x64dbg", "name": "x64dbg (debugger; herramienta de ingenieria inversa)", "kind": "herramienta", "severity": "low", "patterns": ["x64dbg", "x32dbg"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe"]},
     {"id": "tool-bepinex", "name": "BepInEx (cargador de mods de Unity/il2cpp; tambien lo usan los cheats)", "kind": "mod loader", "severity": "low", "patterns": ["bepinex"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
     {"id": "tool-melonloader", "name": "MelonLoader (cargador de mods de Unity; tambien lo usan los cheats)", "kind": "mod loader", "severity": "low", "patterns": ["melonloader"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
-    {"id": "tool-dnspy", "name": "dnSpy (descompilador .NET; herramienta de ingenieria inversa)", "kind": "herramienta", "severity": "low", "patterns": ["dnspy"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe"]}
+    {"id": "tool-dnspy", "name": "dnSpy (descompilador .NET; herramienta de ingenieria inversa)", "kind": "herramienta", "severity": "low", "patterns": ["dnspy"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe"]},
+
+    {"id": "sa-s0beit", "name": "s0beit (cheat de SA-MP / GTA San Andreas)", "kind": "cheat", "severity": "high", "patterns": ["s0beit", "sobeit"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll", ".asi"]},
+    {"id": "sa-mgfuncs", "name": "MGFuncs (libreria de cheats de SA-MP)", "kind": "cheat", "severity": "high", "patterns": ["mgfuncs"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll", ".asi"]},
+    {"id": "sa-sampfuncs", "name": "SAMPFUNCS (libreria de SA-MP; muy usada para correr cheats)", "kind": "libreria", "severity": "medium", "patterns": ["sampfuncs"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll", ".asi"]},
+    {"id": "sa-mta-cheat", "name": "Cheat de MTA:SA (Multi Theft Auto)", "kind": "cheat", "severity": "medium", "patterns": ["mtacheat"], "contexts": ["process", "file", "prefetch"], "exts": [".exe", ".dll", ".zip"]},
+    {"id": "source-hack-name", "name": "Nombre generico de hack del motor Source (TF2 / L4D2 / GMod)", "kind": "cheat", "severity": "medium", "patterns": ["tf2hack", "l4d2hack", "sourcehack"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "source-lmaobox", "name": "LMAOBox (cheat de Team Fortress 2)", "kind": "cheat", "severity": "high", "patterns": ["lmaobox"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "source-cathook", "name": "Cathook (cheat open source de Team Fortress 2)", "kind": "cheat", "severity": "high", "patterns": ["cathook"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "roblox-executors", "name": "Ejecutor de exploits de Roblox (Krnl/Synapse/Wave y similares)", "kind": "cheat", "severity": "high", "patterns": ["=krnl", "synapsex", "scriptware", "solaraexecutor", "waveexecutor", "hydrogenexecutor", "xenoexecutor", "awpgg"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll", ".zip"]},
+    {"id": "shooter-cheat-aimmy", "name": "Aimmy (aimbot por IA para shooters)", "kind": "cheat", "severity": "high", "patterns": ["aimmy"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "shooter-cheat-sunone", "name": "Sunone Aimbot (aimbot para Valorant / Apex)", "kind": "cheat", "severity": "high", "patterns": ["sunone"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]}
   ]
 }
