@@ -2,8 +2,12 @@
 
 > © 2026 **Akanetendo** · Todos los derechos reservados.
 
-Web pública de **CheatSweep**, el escáner anti-cheat de **solo lectura** para CS 1.6 y
-Minecraft. Acá vive el **Centro de reportes** (cada informe de escaneo queda guardado y se
+Web pública de **CheatSweep**, el escáner anti-cheat de **solo lectura** y **multi-juego** para
+la PC del jugador: cubre CS 1.6, CS:S, CS:GO, CS2, GTA V (y FiveM), Minecraft, Roblox y
+**cualquier juego** que corra desde una carpeta de juegos (Steam, Epic, Rockstar, GOG,
+Battle.net, Ubisoft o una carpeta "Games"). Detecta mod menus de GTA V/FiveM, ejecutores de
+exploits de Roblox, cheats de shooters (CoD, Apex, PUBG, Rust), trucos de hardware (KMBox,
+Makcu, Ferrum, Cronus) y drivers vulnerables. Acá vive el **Centro de reportes** (cada informe de escaneo queda guardado y se
 puede buscar) y el **paquete de plugins de servidor** para que un servidor de juego pida —o
 exija— un escaneo al programa que corre en la PC del jugador.
 

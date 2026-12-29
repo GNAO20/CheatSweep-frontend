@@ -146,7 +146,7 @@ window.CS_I18N = { en: {
 
 // --- inicio
 "🛡️ Centro de reportes CheatSweep": "🛡️ CheatSweep Report Center",
-"CheatSweep es un escáner anti-cheat para CS 1.6 y Minecraft. Acá podés": "CheatSweep is an anti-cheat scanner for CS 1.6 and Minecraft. Here you can",
+"CheatSweep es un escáner anti-cheat multi-juego: cubre CS 1.6, CS:S, CS:GO, CS2, GTA V (y FiveM), Minecraft, Roblox y cualquier juego que corra desde una carpeta de juegos. Acá podés": "CheatSweep is a multi-game anti-cheat scanner: it covers CS 1.6, CS:S, CS:GO, CS2, GTA V (and FiveM), Minecraft, Roblox and any game running from a games folder. Here you can",
 "buscar un jugador": "search for a player",
 "o un informe y ver qué encontró el programa en su PC. Los informes los sube el propio programa de cada jugador.": "or a report and see what the program found on their PC. Reports are uploaded by each player's own program.",
 "🧾 Ver todos los escaneos": "🧾 See all scans",
