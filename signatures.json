@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-29",
-  "comment": "Base de firmas de CheatSweep. Es una lista INICIAL: revisala y ampliala. patterns: texto normal = el nombre contiene eso (sin importar mayusculas, espacios ni simbolos, minimo 5 letras); texto con '=' adelante = palabra completa (ej: '=wurst' coincide con 'Wurst-1.2.jar' pero no con 'bratwurst'). contexts opcionales: process, file, window, prefetch, jar, mcversion, module, driver, registry.",
+  "comment": "Base de firmas de CheatSweep. Es una lista INICIAL: revisala y ampliala. patterns: texto normal = el nombre contiene eso (sin importar mayusculas, espacios ni simbolos, minimo 5 letras); texto con '=' adelante = palabra completa (ej: '=wurst' coincide con 'Wurst-1.2.jar' pero no con 'bratwurst'). contexts opcionales: process, file, window, prefetch, jar, mcversion, module, driver, registry, task, service, run, pipe, wmi.",
 
   "game_processes": {
     "hl.exe": "Counter-Strike 1.6 / Half-Life",
