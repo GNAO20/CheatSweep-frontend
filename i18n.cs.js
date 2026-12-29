@@ -235,7 +235,7 @@ window.CS_I18N = { en: {
 "🧹 Cómo limpiar tu PC de trucos": "🧹 How to clean cheats off your PC",
 "⚠️ Ojo: hacé todo esto bajo tu propio riesgo y con la PC recién arrancada. CheatSweep NO borra nada solo: te guía para que lo hagas vos. Ante la duda, mové el archivo a una carpeta aparte en vez de borrarlo.": "⚠️ Careful: do all of this at your own risk and with the PC freshly started. CheatSweep does NOT delete anything on its own: it guides you so you do it. When in doubt, move the file to a separate folder instead of deleting it.",
 "1) Cerrá el juego y mirá el informe": "1) Close the game and look at the report",
-"Salí del juego (Counter-Strike 1.6 / Minecraft) y del launcher.": "Exit the game (Counter-Strike 1.6 / Minecraft) and the launcher.",
+"Salí del juego (el que sea: CS 1.6, CS:S, CS2, GTA V, Minecraft, Roblox…) y del launcher.": "Exit the game (whichever it is: CS 1.6, CS:S, CS2, GTA V, Minecraft, Roblox…) and the launcher.",
 "Abrí el informe de CheatSweep: en cada hallazgo te muestra la": "Open the CheatSweep report: each finding shows you the",
 "ruta exacta": "exact path",
 "del archivo sospechoso.": "of the suspicious file.",
