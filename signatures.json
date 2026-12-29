@@ -49,7 +49,45 @@
     "terraria.exe": "Terraria",
     "among us.exe": "Among Us",
     "haloinfinite.exe": "Halo Infinite",
-    "fallguys_client_game.exe": "Fall Guys"
+    "fallguys_client_game.exe": "Fall Guys",
+
+    "rob run.exe": "ROB RUN",
+    "discovery.exe": "The Finals",
+    "discovery-d.exe": "The Finals",
+    "discovery-e.exe": "The Finals",
+    "deadlock.exe": "Deadlock",
+    "tf_win64.exe": "Team Fortress 2",
+    "r5apex_dx12.exe": "Apex Legends",
+
+    "destiny2.exe": "Destiny 2",
+    "warframe.x64.exe": "Warframe",
+    "thedivision2.exe": "Tom Clancy's The Division 2",
+    "scpsl.exe": "SCP: Secret Laboratory",
+    "huntgame.exe": "Hunt: Showdown",
+    "deadbydaylight-win64-shipping.exe": "Dead by Daylight",
+    "squadgame.exe": "Squad",
+    "hll-win64-shipping.exe": "Hell Let Loose",
+    "back4blood.exe": "Back 4 Blood",
+    "scum.exe": "SCUM",
+    "7daystodie.exe": "7 Days to Die",
+    "projectzomboid64.exe": "Project Zomboid",
+    "smite.exe": "SMITE",
+    "redm.exe": "Red Dead Redemption 2 (RedM)",
+
+    "phasmophobia.exe": "Phasmophobia",
+    "lethalcompany.exe": "Lethal Company",
+    "contentwarning.exe": "Content Warning",
+    "peak.exe": "PEAK",
+    "sonsoftheforest.exe": "Sons of the Forest",
+    "theforest.exe": "The Forest",
+    "eldenring.exe": "Elden Ring",
+    "cyberpunk2077.exe": "Cyberpunk 2077",
+    "hogwartslegacy.exe": "Hogwarts Legacy",
+    "armoredcore6.exe": "Armored Core VI: Fires of Rubicon",
+    "monsterhunterworld.exe": "Monster Hunter: World",
+    "monsterhunterrise.exe": "Monster Hunter Rise",
+    "darksoulsiii.exe": "Dark Souls III",
+    "sekiro.exe": "Sekiro: Shadows Die Twice"
   },
 
   "proxy_dlls": {
@@ -64,7 +102,17 @@
     "dsound.dll": "low",
     "ddraw.dll": "low",
     "d3d8.dll": "low",
-    "wsock32.dll": "low"
+    "wsock32.dll": "low",
+    "d3d10.dll": "low",
+    "d3d10_1.dll": "low",
+    "d3d12.dll": "low",
+    "xinput1_4.dll": "low",
+    "xinput9_1_0.dll": "low",
+    "dinput.dll": "low",
+    "uxtheme.dll": "low",
+    "msimg32.dll": "low",
+    "wldap32.dll": "low",
+    "glu32.dll": "low"
   },
 
   "input_senders": ["SendInput", "keybd_event", "mouse_event"],
@@ -76,7 +124,10 @@
     "silentaim", "silent aim", "spinbot", "anti-aim", "antiaim", "speedhack",
     "skinchanger", "skin changer", "radarhack", "radar hack",
     "chams", "nosmoke", "no smoke", "noflash", "no flash", "autostrafe",
-    "autoshoot", "autofire", "rapidfire", "aimassist"
+    "autoshoot", "autofire", "rapidfire", "aimassist",
+    "godmode", "god mode", "noclip", "no clip", "infinite ammo", "unlimited ammo",
+    "infinitehealth", "infinite health", "instakill", "onehitkill", "one hit kill",
+    "superjump", "super jump", "autofarm", "moneydrop", "money drop"
   ],
 
   "injector_apis": [
@@ -96,7 +147,17 @@
     "noflash", "nosmoke", "autoshoot", "autofire", "rapidfire",
     "wall hack", "trigger bot", "no recoil", "no spread", "silent aim", "aim assist",
     "auto bhop", "no flash", "no smoke", "anti-aim", "anti aim", "memory hack",
-    "cheat engine", "injector", "inject dll", "injected dll"
+    "cheat engine", "injector", "inject dll", "injected dll",
+    "godmode", "noclip", "infinite ammo", "unlimited ammo", "instakill",
+    "getrawmetatable", "hookfunction", "getgenv", "getsenv", "setreadonly",
+    "loadstring(", "synapsex", "deltaexecutor", "krnl", "fluxus"
+  ],
+
+  "script_cvar_strings": [
+    "gl_wireframe", "r_drawentities", "gl_zmax", "r_novis", "gl_monolights", "gl_polyoffset",
+    "ex_interp 0", "_special",
+    "mat_wireframe", "r_drawothermodels", "mat_showlowresimage", "r_3dsky 0", "mat_fullbright 1",
+    "-insecure", "-allow_third_party_software", "+sv_cheats"
   ],
 
   "class_strong": [
@@ -142,6 +203,8 @@
      "patterns": ["=cheat", "=cheats", "=hack", "=hacks", "=hacked"], "contexts": ["process", "file", "prefetch", "registry"]},
     {"id": "vac-bypass", "name": "Bypass de VAC", "kind": "cheat", "severity": "high", "patterns": ["vacbypass"]},
     {"id": "hwid-spoofer", "name": "HWID spoofer", "kind": "cheat", "severity": "high", "patterns": ["hwidspoofer", "=spoofer"]},
+    {"id": "steam-hwid-spoofer", "name": "Steam HWID spoofer (falsifica el hardware que Steam reporta)", "kind": "cheat", "severity": "high", "patterns": ["steamhwidspoofer", "steamhwidspoof", "steamspoofer", "steam_hwid_spoofer"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll", ".zip", ".rar", ".7z"]},
+    {"id": "steam-hook-tool", "name": "Hooker/manipulador de Steam (steamclient)", "kind": "cheat", "severity": "high", "patterns": ["steamclienthook", "hooksteamclient", "steamhooker", "steamhook"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
     {"id": "cheat-sites", "name": "Sitio/foro de cheats", "kind": "sitio", "severity": "low", "patterns": ["unknowncheats", "=mpgh"], "contexts": ["file", "prefetch", "registry"]},
 
     {"id": "nixware", "name": "Nixware", "kind": "cheat", "severity": "high", "patterns": ["nixware"]},
@@ -199,6 +262,11 @@
     {"id": "drv-winring0", "name": "WinRing0 (abusado)", "kind": "driver vulnerable", "severity": "low", "patterns": ["winring0"], "contexts": ["driver"]},
     {"id": "drv-kprocesshacker", "name": "KProcessHacker.sys", "kind": "driver", "severity": "low", "patterns": ["kprocesshacker"], "contexts": ["driver"]},
 
+    {"id": "drv-pcileech", "name": "PCILeech (DMA: lectura de RAM por PCIe)", "kind": "cheat DMA", "severity": "high", "patterns": ["pcileech"], "contexts": ["driver", "file", "prefetch", "process", "registry"]},
+    {"id": "drv-leechcore", "name": "LeechCore (libreria de DMA)", "kind": "cheat DMA", "severity": "high", "patterns": ["leechcore"], "contexts": ["driver", "file", "process", "registry"]},
+    {"id": "drv-ftdibus", "name": "FTDI bus (chip usado por placas DMA; tambien hardware legitimo)", "kind": "driver", "severity": "low", "patterns": ["=ftdibus"], "contexts": ["driver"]},
+    {"id": "drv-ftd2xx", "name": "FTDI D2XX (chip usado por placas DMA; tambien hardware legitimo)", "kind": "driver", "severity": "low", "patterns": ["=ftd2xx"], "contexts": ["driver"]},
+
     {"id": "csgo-memesense", "name": "MemeSense", "kind": "cheat", "severity": "high", "patterns": ["memesense"]},
     {"id": "csgo-spirthack", "name": "Spirthack", "kind": "cheat", "severity": "high", "patterns": ["spirthack"]},
     {"id": "csgo-royalhack", "name": "RoyalHack", "kind": "cheat", "severity": "high", "patterns": ["royalhack"]},
@@ -234,6 +302,18 @@
     {"id": "csgo-novaxware", "name": "Novaxware", "kind": "cheat", "severity": "high", "patterns": ["novaxware"]},
     {"id": "csgo-wearedevs", "name": "WeAreDevs (foro de cheats/exploits)", "kind": "sitio", "severity": "low", "patterns": ["wearedevs"], "contexts": ["file", "prefetch", "registry"]},
 
+    {"id": "csgo-midnight", "name": "Midnight (cheat de CS:GO/CS2)", "kind": "cheat", "severity": "high", "patterns": ["midnightim", "midnightcheat", "midnightloader"]},
+    {"id": "csgo-weave", "name": "Weave (cheat de CS:GO/CS2)", "kind": "cheat", "severity": "high", "patterns": ["weavegg", "weavecheat", "weaveclient", "=weave"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "csgo-rifk", "name": "Rifk7 (cheat de CS:GO/CS2)", "kind": "cheat", "severity": "high", "patterns": ["rifk7", "rifkcheat", "rifkclient"]},
+    {"id": "csgo-ezfrags", "name": "Ezfrags (script de CS:GO)", "kind": "cheat", "severity": "medium", "patterns": ["ezfrags", "ezfrag"]},
+    {"id": "cs2-fecurity", "name": "Fecurity (cheat de CS2)", "kind": "cheat", "severity": "high", "patterns": ["fecurity"]},
+    {"id": "cs2-smg", "name": "SMG Cheats (cheat de CS2)", "kind": "cheat", "severity": "high", "patterns": ["smgcheats", "smgcs2"]},
+    {"id": "cs2-pellix", "name": "Pellix (cheat de CS2)", "kind": "cheat", "severity": "high", "patterns": ["=pellix"]},
+    {"id": "site-systemcheats", "name": "SystemCheats (sitio de cheats)", "kind": "sitio", "severity": "low", "patterns": ["systemcheats"], "contexts": ["file", "prefetch", "registry"]},
+
+    {"id": "cheat-loader", "name": "Loader/launcher de cheat", "kind": "cheat", "severity": "medium", "patterns": ["cheatloader", "cheatlauncher", "hackloader", "hacklauncher"], "contexts": ["process", "file", "window", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "cheat-streamproof", "name": "Cheat 'stream proof' (se oculta de capturas/OBS)", "kind": "cheat", "severity": "medium", "patterns": ["streamproof", "screenshareproof", "streamsafe"], "contexts": ["process", "file", "module", "window"], "exts": [".exe", ".dll"]},
+
     {"id": "technique-manualmap", "name": "Manual Mapping (tecnica de inyeccion)", "kind": "inyector", "severity": "medium", "patterns": ["manualmap"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
     {"id": "injector-winject", "name": "Winject (inyector)", "kind": "inyector", "severity": "high", "patterns": ["=winject", "winjector"]},
     {"id": "injector-dinject", "name": "dInject / Dinjector (inyector)", "kind": "inyector", "severity": "medium", "patterns": ["=dinject", "dinjector"]},
@@ -245,6 +325,44 @@
 
     {"id": "artifact-file-hash", "name": "Artefacto: hash de archivo de cheat (pillalo aunque le cambien el nombre). Hashes reales de oxWARE v1.0.6; suma los tuyos con --hash o desde la web.", "kind": "artifact", "severity": "high", "sha256": ["da1c8cde4ffb28cfa59a1077ad6a70d5fc6dec5271907eb3629014f9cedf624d", "ec2dc54f4ca54e7f5df085d96a9e60d41d1277460c7ba831e9786c555a3346ab", "aa777e5349e5658ee4966fd66b31e469fc653dd93bb34cb84cf8dd7cfbb67c89", "4fc77faff3f5d756285e6c77a7322d2fc0e11f299390c810be3b95b84e1c9ccf"]},
     {"id": "artifact-module-name", "name": "Artefacto: modulo inyectado en el juego (DLL propia de un cheat: oxWARE/oxui, CSFhook)", "kind": "artifact", "severity": "high", "patterns": ["=oxui", "=csfhook", "=csfloader"], "contexts": ["module", "file"], "exts": [".dll", ".exe"]},
-    {"id": "artifact-overlay-window", "name": "Artefacto: ventana de menu/carga de un cheat (overlay sobre el juego)", "kind": "artifact", "severity": "medium", "patterns": ["=cheatmenu", "=aimbotmenu", "oxware loader"], "contexts": ["window"]}
+    {"id": "artifact-overlay-window", "name": "Artefacto: ventana de menu/carga de un cheat (overlay sobre el juego)", "kind": "artifact", "severity": "medium", "patterns": ["=cheatmenu", "=aimbotmenu", "oxware loader"], "contexts": ["window"]},
+
+    {"id": "gta-modmenu-menyoo", "name": "Menyoo (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["menyoo"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".asi", ".dll", ".exe"]},
+    {"id": "gta-modmenu-2take1", "name": "2Take1 (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["2take1"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-kiddion", "name": "Kiddion's Modest Menu (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["modestmenu", "=kiddion"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-cherax", "name": "Cherax (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["cherax"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-impulse", "name": "Impulse (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["impulsemenu", "impulsegta"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-ozark", "name": "Ozark (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["=ozark"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-phantomx", "name": "PhantomX (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["phantomx"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-requiem", "name": "Requiem (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["requiemmenu", "requiemcheat"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-dopamine", "name": "Dopamine (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["dopaminemenu", "dopaminecheat"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-pantheon", "name": "Pantheon (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["pantheonmenu"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-nightfall", "name": "Nightfall (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["nightfallmenu"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-terror", "name": "Terror (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["terrormenu"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-modmenu-xforce", "name": "X-Force (mod menu de GTA V)", "kind": "cheat", "severity": "high", "patterns": ["xforcemenu"], "contexts": ["process", "file", "module"], "exts": [".exe", ".dll"]},
+    {"id": "gta-simpletrainer", "name": "Simple Trainer (trainer de GTA V)", "kind": "trainer", "severity": "medium", "patterns": ["simpletrainer"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".asi", ".exe", ".dll"]},
+    {"id": "gta-scripthook", "name": "ScriptHookV / ASI Loader (cargador de mods de GTA V; tambien lo usan los mod menus)", "kind": "mod loader", "severity": "medium", "patterns": ["scripthookv", "scripthookvd", "asiloader"], "contexts": ["file", "module", "process"], "exts": [".dll", ".asi", ".exe"]},
+
+    {"id": "roblox-executor", "name": "Ejecutor de exploits de Roblox", "kind": "cheat", "severity": "high", "patterns": ["synapsex", "=krnl", "fluxusclient", "=fluxus", "scriptware", "script-ware", "deltaexecutor", "solaraexecutor", "waveexecutor", "hydrogenexecutor", "jjsploit", "xenoexecutor", "trigonevo", "arceusx", "electronexecutor"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "roblox-executor-window", "name": "Ventana de un ejecutor de exploits de Roblox", "kind": "cheat", "severity": "medium", "patterns": ["synapse x", "=krnl", "fluxus", "script-ware", "delta executor", "solara", "wave executor", "hydrogen", "jjsploit", "=xeno", "trigon", "arceus"], "contexts": ["window"]},
+
+    {"id": "hw-kmbox", "name": "KMBox (macro/aim por hardware; se hace pasar por un mouse extra)", "kind": "cheat hardware", "severity": "high", "patterns": ["kmbox", "kmboxnet"], "contexts": ["process", "file", "module", "driver", "prefetch", "registry"], "exts": [".exe", ".dll", ".sys"]},
+    {"id": "hw-makcu", "name": "Makcu (macro/aim por hardware)", "kind": "cheat hardware", "severity": "high", "patterns": ["makcu"], "contexts": ["process", "file", "driver", "prefetch", "registry"], "exts": [".exe", ".dll", ".sys"]},
+    {"id": "hw-ferrum", "name": "Ferrum (macro/aim por hardware)", "kind": "cheat hardware", "severity": "medium", "patterns": ["ferrum"], "contexts": ["process", "file", "driver", "registry"], "exts": [".exe", ".dll"]},
+
+    {"id": "drv-mhyprot2", "name": "mhyprot2.sys (anticheat de miHoYo/Genshin; se abusa para matar procesos y leer memoria)", "kind": "driver vulnerable", "severity": "high", "patterns": ["mhyprot"], "contexts": ["driver", "file"]},
+    {"id": "drv-asus", "name": "AsIO3 / AsUpIO (ASUS; driver abusable)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["=asio", "=asio3", "=asupio"], "contexts": ["driver", "file"]},
+    {"id": "drv-gigabyte-glckio", "name": "glckio2.sys (Gigabyte; driver abusable)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["glckio"], "contexts": ["driver", "file"]},
+    {"id": "drv-msi-msio", "name": "MsIo64.sys (MSI; driver abusable)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["=msio", "msio64"], "contexts": ["driver", "file"]},
+    {"id": "drv-winio", "name": "WinIO (acceso directo a memoria/puertos; driver abusable)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["=winio", "winio64"], "contexts": ["driver", "file"]},
+    {"id": "drv-speedfan", "name": "speedfan.sys (abusado para leer/escribir MSR)", "kind": "driver vulnerable", "severity": "low", "patterns": ["speedfan"], "contexts": ["driver"]},
+    {"id": "drv-physmem", "name": "PhysMem (leer memoria fisica; usado por algunos cheats)", "kind": "driver vulnerable", "severity": "medium", "patterns": ["physmem"], "contexts": ["driver", "file"]},
+
+    {"id": "tool-wemod", "name": "WeMod (trainer de trucos)", "kind": "herramienta", "severity": "medium", "patterns": ["wemod"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "tool-frida", "name": "Frida (instrumentacion dinamica; se usa para inyectar y hookear)", "kind": "cheat", "severity": "high", "patterns": ["=frida", "fridaserver", "frida-gadget"], "contexts": ["process", "file", "module", "prefetch", "registry"], "exts": [".exe", ".dll"]},
+    {"id": "tool-x64dbg", "name": "x64dbg (debugger; herramienta de ingenieria inversa)", "kind": "herramienta", "severity": "low", "patterns": ["x64dbg", "x32dbg"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe"]},
+    {"id": "tool-bepinex", "name": "BepInEx (cargador de mods de Unity/il2cpp; tambien lo usan los cheats)", "kind": "mod loader", "severity": "low", "patterns": ["bepinex"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "tool-melonloader", "name": "MelonLoader (cargador de mods de Unity; tambien lo usan los cheats)", "kind": "mod loader", "severity": "low", "patterns": ["melonloader"], "contexts": ["process", "file", "module", "prefetch"], "exts": [".exe", ".dll"]},
+    {"id": "tool-dnspy", "name": "dnSpy (descompilador .NET; herramienta de ingenieria inversa)", "kind": "herramienta", "severity": "low", "patterns": ["dnspy"], "contexts": ["process", "file", "prefetch", "registry"], "exts": [".exe"]}
   ]
 }
