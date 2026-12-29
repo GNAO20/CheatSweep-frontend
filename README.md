@@ -49,6 +49,12 @@ reciente y limpio, lo echa. El plugin **no toca la PC del jugador** (eso es impo
 un servidor de juego): solo habla con la API usando la **llave de servidor** (`srv_...`), la
 misma que entrega el panel.
 
+Además **avisa en el chat** quién tiene CheatSweep **al entrar** cada jugador (`announce`) y
+cualquiera puede escribir **`/anticheat`** (o `!anticheat`) para ver el estado de **todos** los
+conectados. Los dos son **solo informativos** (nunca sancionan) y distinguen si el jugador
+tiene el **programa registrado** en la nube y si su **escaneo es reciente y limpio** en ese
+servidor — así se puede avisar quién tiene el escáner aunque todavía **no** se exija el sello.
+
 ```
 plugin-server/
 ├── cs16/cheatsweep.amxx            # CS 1.6 (AMX Mod X) - ya compilado
@@ -60,12 +66,12 @@ plugin-server/
 ```
 
 - **CS 1.6 (AMX Mod X)**: copiar `cheatsweep.amxx` a `addons/amxmodx/plugins/` y agregarlo a
-  `plugins.ini`; se genera `cheatsweep.cfg` (API, `cs_server_key`, `enforce`, `max_age`,
-  `grace` y un permiso por acción). Comandos: `amx_scan`, `amx_cs_check`, `amx_cs_enforce`,
-  `/scan` y `/scanme`.
+  `plugins.ini`; se genera `cheatsweep.cfg` (API, `cs_server_key`, `enforce`, `announce`,
+  `max_age`, `grace` y un permiso por acción). Comandos: `amx_scan`, `amx_cs_check`,
+  `amx_cs_enforce`, `amx_anticheat`, `/scan`, `/scanme` y `/anticheat`.
 - **CS 2 (CounterStrikeSharp)**: copiar la DLL según tu versión de CSSharp (`dotnet8` o
   `dotnet10`); se genera `CheatSweep.json` con permisos por acción. Comandos: `!scan`,
-  `!scanme`, `css_scan`, `css_cscheck` y `css_csenforce`.
+  `!scanme`, `css_scan`, `css_cscheck`, `css_csenforce` y `!anticheat` / `css_anticheat`.
 - **HTTPS en CS 1.6**: los sockets de AMX Mod X **no hacen TLS**; si tu API es HTTPS, corré
   `cheatsweep_bridge.py` junto al servidor y apuntá `cs_api_host` a `127.0.0.1`. En CS 2 **no**
   hace falta el puente: C# hace HTTPS directo.

@@ -11,6 +11,14 @@ juego). Solo habla con la API de CheatSweep usando la LLAVE DE SERVIDOR
 (srv_...): la misma que te da el panel. Funciona en cualquier hoster / web
 que alquile servidores de CS 1.6 o CS 2.
 
+Ademas, el plugin puede AVISAR en el chat quien tiene CheatSweep AL ENTRAR
+cada jugador (announce) y cualquiera puede escribir /anticheat en el chat
+para ver el estado de TODOS los conectados. Los dos son SOLO INFORMATIVOS
+(nunca sancionan) y distinguen si el jugador tiene el PROGRAMA registrado en
+la nube y si su ESCANEO es reciente y limpio en este servidor. Asi podes
+avisar quien tiene el escaner aunque todavia NO exijas el sello (el modo
+obligatorio sigue siendo "enforce").
+
 --------------------------------------------------------------------
 CONTENIDO DEL PAQUETE
 --------------------------------------------------------------------
@@ -34,8 +42,10 @@ CONTENIDO DEL PAQUETE
        cs_api_base    ""                 // prefijo si tu API vive en un subpath
        cs_server_key  "srv_tu_llave"     // la llave de ESTE servidor
        cs_enforce     "0"                // 1 = echa al que no tenga sello
+       cs_announce    "1"                // 1 = avisa en el chat quien tiene CheatSweep al entrar
        cs_max_age     "3600"             // validez del sello (segundos)
-       cs_grace       "45"               // gracia tras entrar antes de revisar
+       cs_grace       "45"               // gracia tras entrar antes de revisar/avisar
+       cs_anticheat_cd "8"               // segundos minimos entre usos de /anticheat
        cs_flag_scan    "c"               // flags AMXX para pedir escaneos
        cs_flag_check   "c"               // flags AMXX para consultar el sello
        cs_flag_enforce "c"               // flags AMXX para forzar el sello y echar
@@ -52,6 +62,9 @@ CONTENIDO DEL PAQUETE
        amx_cs_enforce <nick>    revisa el sello y ECHA  (cs_flag_enforce)
        /scan <nick>             igual que amx_scan, por chat
        /scanme                  pedir tu propio escaneo (cualquiera)
+       /anticheat               ver quien de los conectados tiene CheatSweep
+                                (cualquiera; solo informa, no sanciona)
+       amx_anticheat            igual que /anticheat, por consola
 
 ACLARACION IMPORTANTE - HTTPS:
   Los sockets de AMX Mod X NO hacen HTTPS (no hay TLS en Pawn). Si tu API es
@@ -84,6 +97,8 @@ ACLARACION IMPORTANTE - HTTPS:
          "server_key":   "srv_tu_llave",
          "motivo":       "escaneo pedido desde el servidor",
          "enforce":      false,
+         "announce":     true,
+         "anticheat_cooldown": 8.0,
          "max_age":      3600,
          "grace":        45.0,
          "kick_message": "CheatSweep: necesitas un escaneo limpio",
@@ -104,6 +119,9 @@ ACLARACION IMPORTANTE - HTTPS:
        css_scan <nick>        igual, por consola
        css_cscheck <nick>     consulta el sello (no echa)               (perm_check)
        css_csenforce <nick>   revisa el sello y ECHA si no esta limpio  (perm_enforce)
+       !anticheat             ver quien de los conectados tiene CheatSweep
+                              (cualquiera; solo informa, no sanciona)
+       css_anticheat          igual que !anticheat, por consola
 
 En CS 2 NO hace falta el puente: C# hace HTTPS directo.
 
@@ -141,4 +159,6 @@ texto plano (mas facil de leer en AMX Mod X); sin fmt devuelven JSON:
    POST /api/server/scan          pide un escaneo  {"nick","ip","motivo"}
    GET  /api/server/scan/<rid>    estado del pedido
    POST /api/server/check         el sello  {"players":[{"nick","ip"}],"max_age":3600}
+                                  (por jugador: scanned, clean, status, num, age,
+                                   score, finds, serious e installed)
    GET  /api/server/requests      ultimos pedidos de ese servidor
