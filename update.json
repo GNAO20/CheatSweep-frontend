@@ -1,7 +1,7 @@
 {
-  "version": "1.7.50",
-  "url": "https://github.com/GNAO20/CheatSweep-frontend/releases/download/v1.7.50/CheatSweep-Setup.exe",
-  "sha256": "33d933be1fd285251964c27f4f947b94fe85c91a577624102b31b252821f1655",
-  "notes": "Instalador de CheatSweep 1.7.50",
+  "version": "1.7.52",
+  "url": "https://github.com/GNAO20/CheatSweep-frontend/releases/download/v1.7.52/CheatSweep-Setup.exe",
+  "sha256": "c329fcdaf33326df006c1fcf862ff193fc8afa6886022af83de1a86d36d07209",
+  "notes": "Instalador de CheatSweep 1.7.52",
   "mandatory": true
 }
